@@ -35,10 +35,14 @@ export type PendingEmailConfirmation = {
 
 export type LoginResponse = AuthResponse | PendingEmailConfirmation;
 
+export type PriceUnit = "kg" | "lt" | "unidad";
+
 export type Ingredient = {
   id: number;
   name: string;
   unit: "kg" | "g" | "lt" | "ml" | "unidad";
+  estimated_price?: number | string;
+  price_unit?: PriceUnit;
   stock_current: number | string;
   stock_minimum: number | string;
   is_active: boolean;
@@ -280,6 +284,7 @@ export type InventoryMovement = {
   ingredient_id: number;
   type: string;
   quantity: number | string;
+  unit_price?: number | string | null;
   reason?: string | null;
   order_id?: number | null;
   merma_review?: "pendiente" | "recuperada" | "descartada" | null;
@@ -334,4 +339,73 @@ export type WaiterNotificationList = {
   pending: WaiterNotification[];
   history: WaiterNotification[];
   pending_count: number;
+};
+
+export type DishCostSummary = {
+  dish_id: number;
+  name: string;
+  presentation: string;
+  sale_price: number;
+  prep_cost: number;
+  margin: number;
+  margin_percent: number | null;
+  markup_percent: number;
+  markup_is_default: boolean;
+  suggested_price: number;
+  recipe_incomplete: boolean;
+};
+
+export type DishCostLine = {
+  ingredient_id: number;
+  name: string;
+  quantity: number;
+  unit: string;
+  price_unit: PriceUnit;
+  quantity_comparable: number | null;
+  unit_cost: number;
+  line_cost: number;
+  source: "compras" | "estimado" | "sin_precio";
+  warning?: string;
+};
+
+export type DishCostDetail = DishCostSummary & {
+  ingredients: DishCostLine[];
+};
+
+export type DishCostsResponse = {
+  default_markup_percent: number;
+  dishes: DishCostSummary[];
+};
+
+export type DishCostDetailResponse = {
+  default_markup_percent: number;
+  dish: DishCostDetail;
+};
+
+export type ReportStats = {
+  totals: {
+    quantity: number;
+    sales: number;
+    prep_cost: number;
+    profit: number;
+  };
+  by_profit: Array<{
+    dish_id: number;
+    name: string;
+    quantity: number;
+    sales: number;
+    prep_cost: number;
+    profit: number;
+  }>;
+  by_sold: Array<{
+    dish_id: number;
+    name: string;
+    quantity: number;
+    sales: number;
+  }>;
+  by_tables: Array<{
+    table_id: number;
+    label: string;
+    orders: number;
+  }>;
 };

@@ -59,6 +59,7 @@ export function InventoryPage() {
   const [alerts, setAlerts] = useState<StockAlert[]>([]);
   const [ingredientId, setIngredientId] = useState("");
   const [quantity, setQuantity] = useState("");
+  const [unitPrice, setUnitPrice] = useState("");
   const [reason, setReason] = useState("Compra / ingreso");
   const [error, setError] = useState("");
   const [ok, setOk] = useState("");
@@ -201,6 +202,10 @@ export function InventoryPage() {
     }
   };
 
+  const selectedIngredient = ingredients.find(
+    (ing) => String(ing.id) === ingredientId
+  );
+
   const openEntry = () => {
     setError("");
     setOk("");
@@ -217,9 +222,11 @@ export function InventoryPage() {
       await inventoryApi.createEntry(token, {
         ingredient_id: Number(ingredientId),
         quantity: Number(quantity),
+        unit_price: unitPrice ? Number(unitPrice) : undefined,
         reason,
       });
       setQuantity("");
+      setUnitPrice("");
       setOk("Entrada registrada y stock actualizado");
       setShowEntry(false);
       await load();
@@ -518,6 +525,7 @@ export function InventoryPage() {
                 <th>Ingrediente</th>
                 <th>Tipo</th>
                 <th>Cantidad</th>
+                <th>Precio unit.</th>
                 <th>Pedido</th>
                 <th>Descripción</th>
                 <th>Usuario</th>
@@ -537,6 +545,17 @@ export function InventoryPage() {
                   </td>
                   <td>
                     {Number(m.quantity)} {m.ingredient?.unit || ""}
+                  </td>
+                  <td>
+                    {m.type === "entrada" && m.unit_price != null
+                      ? `S/ ${Number(m.unit_price).toFixed(2)} / ${
+                          m.ingredient?.price_unit === "lt"
+                            ? "L"
+                            : m.ingredient?.price_unit === "unidad"
+                              ? "u."
+                              : "kg"
+                        }`
+                      : "—"}
                   </td>
                   <td>{movementOrderLabel(m)}</td>
                   <td>{m.reason || "—"}</td>
@@ -580,7 +599,14 @@ export function InventoryPage() {
                 Ingrediente
                 <select
                   value={ingredientId}
-                  onChange={(e) => setIngredientId(e.target.value)}
+                  onChange={(e) => {
+                    const id = e.target.value;
+                    setIngredientId(id);
+                    const selected = ingredients.find((ing) => String(ing.id) === id);
+                    if (selected && !unitPrice) {
+                      setUnitPrice(String(Number(selected.estimated_price || 0) || ""));
+                    }
+                  }}
                   required
                 >
                   <option value="">Seleccionar...</option>
@@ -600,6 +626,27 @@ export function InventoryPage() {
                   value={quantity}
                   onChange={(e) => setQuantity(e.target.value)}
                   required
+                />
+              </label>
+              <label>
+                Precio unitario
+                <input
+                  type="number"
+                  min="0"
+                  step="0.0001"
+                  value={unitPrice}
+                  onChange={(e) => setUnitPrice(e.target.value)}
+                  placeholder={
+                    selectedIngredient
+                      ? `S/ por ${
+                          selectedIngredient.price_unit === "lt"
+                            ? "L"
+                            : selectedIngredient.price_unit === "unidad"
+                              ? "unidad"
+                              : "kg"
+                        }`
+                      : "S/ por kg, L o unidad"
+                  }
                 />
               </label>
               <label>

@@ -294,6 +294,11 @@ export function HomePage() {
               Usuarios
             </Link>
           ) : null}
+          {canInventory ? (
+            <Link className="btn btn-ghost" to="/reportes">
+              Reportes
+            </Link>
+          ) : null}
         </div>
       </section>
 

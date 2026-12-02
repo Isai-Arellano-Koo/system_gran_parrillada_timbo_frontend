@@ -323,8 +323,9 @@ export function OrdersPage() {
     setBusy(true);
     setError("");
     try {
-      const order = await ordersApi.joinTables(token, fromId, toId);
-      setMessage(`${tablesLabel(order)} en un solo pedido`);
+      const list = await ordersApi.joinTables(token, fromId, toId);
+      setTables(list.filter((item) => item.is_active));
+      setMessage("Mesas unidas. Toca una para abrir el pedido.");
       await load();
     } catch (err) {
       setError(err instanceof ApiError ? err.message : "No se pudieron unir las mesas");

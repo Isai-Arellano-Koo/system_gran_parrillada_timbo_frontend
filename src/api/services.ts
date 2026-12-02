@@ -12,6 +12,9 @@ import type {
   OrdersHistoryResponse,
   SoldDish,
   StockAlert,
+  DishCostsResponse,
+  DishCostDetailResponse,
+  ReportStats,
   TableChange,
   TableItem,
   User,
@@ -129,7 +132,13 @@ export const catalogApi = {
     apiRequest<Ingredient[]>("/api/catalog/ingredients", { token }),
   createIngredient: (
     token: string,
-    body: { name: string; unit: string; stock_minimum?: number }
+    body: {
+      name: string;
+      unit: string;
+      stock_minimum?: number;
+      estimated_price?: number;
+      price_unit?: string;
+    }
   ) =>
     apiRequest<Ingredient>("/api/catalog/ingredients", {
       method: "POST",
@@ -143,6 +152,8 @@ export const catalogApi = {
       name: string;
       unit: string;
       stock_minimum: number;
+      estimated_price: number;
+      price_unit: string;
       is_active: boolean;
     }>
   ) =>
@@ -205,7 +216,12 @@ export const catalogApi = {
 export const inventoryApi = {
   createEntry: (
     token: string,
-    body: { ingredient_id: number; quantity: number; reason?: string }
+    body: {
+      ingredient_id: number;
+      quantity: number;
+      unit_price?: number;
+      reason?: string;
+    }
   ) =>
     apiRequest("/api/inventory/entries", {
       method: "POST",
@@ -330,7 +346,7 @@ export const ordersApi = {
       body: { table_id, modality: "mesa" },
     }),
   joinTables: (token: string, from_table_id: number, to_table_id: number) =>
-    apiRequest<Order>("/api/orders/join-tables", {
+    apiRequest<TableItem[]>("/api/orders/join-tables", {
       method: "POST",
       token,
       body: { from_table_id, to_table_id },
@@ -467,4 +483,27 @@ export const kitchenApi = {
       token,
       body: { status },
     }),
+};
+
+export const reportsApi = {
+  costs: (token: string) =>
+    apiRequest<DishCostsResponse>("/api/reports/costs", { token }),
+  costDetail: (token: string, dishId: number) =>
+    apiRequest<DishCostDetailResponse>(`/api/reports/costs/${dishId}`, {
+      token,
+    }),
+  setDefaultMarkup: (token: string, percent: number) =>
+    apiRequest<DishCostsResponse>("/api/reports/markup", {
+      method: "PATCH",
+      token,
+      body: { percent },
+    }),
+  setDishMarkup: (token: string, dishId: number, percent: number | null) =>
+    apiRequest<DishCostDetailResponse>(`/api/reports/costs/${dishId}/markup`, {
+      method: "PATCH",
+      token,
+      body: { percent },
+    }),
+  stats: (token: string) =>
+    apiRequest<ReportStats>("/api/reports/stats", { token }),
 };

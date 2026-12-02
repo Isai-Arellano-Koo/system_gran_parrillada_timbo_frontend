@@ -1823,6 +1823,45 @@ tr.st-band td:first-child {
   box-shadow: var(--shadow);
 }
 
+.chart-bars {
+  display: flex;
+  flex-direction: column;
+  gap: 0.55rem;
+}
+
+.chart-row {
+  display: grid;
+  grid-template-columns: minmax(7rem, 11rem) 1fr auto;
+  gap: 0.6rem;
+  align-items: center;
+}
+
+.chart-label {
+  font-size: 0.82rem;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.chart-track {
+  height: 0.7rem;
+  border-radius: 999px;
+  background: var(--bg);
+  overflow: hidden;
+}
+
+.chart-fill {
+  height: 100%;
+  border-radius: 999px;
+  background: var(--accent, #c45c26);
+}
+
+.chart-value {
+  font-size: 0.82rem;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
 .catalog-cards {
   display: grid;
   grid-template-columns: 1fr 1fr;
