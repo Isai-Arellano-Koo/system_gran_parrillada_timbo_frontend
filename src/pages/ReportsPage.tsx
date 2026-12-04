@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState, type FormEvent } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useAuth } from "../context/AuthContext";
 import { useLiveReload } from "../context/LiveContext";
 import { reportsApi } from "../api/services";
@@ -33,6 +33,29 @@ function priceUnitLabel(unit: string) {
   if (unit === "lt") return "L";
   if (unit === "unidad") return "u.";
   return "kg";
+}
+
+function costShare(item: { sale_price: number; prep_cost: number }) {
+  const sale = Number(item.sale_price);
+  if (sale <= 0) return null;
+  return (Number(item.prep_cost) / sale) * 100;
+}
+
+type MarginKind = "incompleto" | "perdida" | "alto" | "ok";
+
+function marginKind(item: DishCostSummary): MarginKind {
+  if (item.recipe_incomplete) return "incompleto";
+  if (Number(item.margin) < 0) return "perdida";
+  const share = costShare(item);
+  if (share != null && share >= 45) return "alto";
+  return "ok";
+}
+
+function marginBadge(kind: MarginKind) {
+  if (kind === "incompleto") return { className: "badge badge-warn", label: "Receta incompleta" };
+  if (kind === "perdida") return { className: "badge badge-danger", label: "Pérdida" };
+  if (kind === "alto") return { className: "badge badge-warn", label: "Costo alto" };
+  return { className: "badge badge-ok", label: "En rango" };
 }
 
 function BarChart({
@@ -75,21 +98,16 @@ export function ReportsPage() {
   const { token } = useAuth();
   const [tab, setTab] = useState<"costos" | "estadisticas">("costos");
   const [dishes, setDishes] = useState<DishCostSummary[]>([]);
-  const [defaultMarkup, setDefaultMarkup] = useState("100");
   const [query, setQuery] = useState("");
+  const [marginFilter, setMarginFilter] = useState<"all" | MarginKind>("all");
   const [error, setError] = useState("");
-  const [ok, setOk] = useState("");
-  const [savingMarkup, setSavingMarkup] = useState(false);
   const [detail, setDetail] = useState<DishCostDetail | null>(null);
-  const [detailMarkup, setDetailMarkup] = useState("");
-  const [savingDetail, setSavingDetail] = useState(false);
   const [stats, setStats] = useState<ReportStats | null>(null);
 
   const loadCosts = async () => {
     if (!token) return;
     const data = await reportsApi.costs(token);
     setDishes(data.dishes);
-    setDefaultMarkup(String(data.default_markup_percent));
   };
 
   const loadStats = async () => {
@@ -112,39 +130,40 @@ export function ReportsPage() {
     load().catch(() => undefined);
   });
 
+  const summary = useMemo(() => {
+    const priced = dishes.filter((item) => !item.recipe_incomplete && item.sale_price > 0);
+    const percents = priced
+      .map((item) => item.margin_percent)
+      .filter((value): value is number => value != null);
+    const avgMargin =
+      percents.length > 0
+        ? percents.reduce((sum, value) => sum + value, 0) / percents.length
+        : null;
+    return {
+      avgMargin,
+      loss: dishes.filter((item) => marginKind(item) === "perdida").length,
+      high: dishes.filter((item) => marginKind(item) === "alto").length,
+      incomplete: dishes.filter((item) => item.recipe_incomplete).length,
+    };
+  }, [dishes]);
+
   const visible = useMemo(
     () =>
-      dishes.filter((item) =>
-        matchesQuery(
+      dishes.filter((item) => {
+        if (marginFilter !== "all" && marginKind(item) !== marginFilter) return false;
+        return matchesQuery(
           query,
           item.name,
           item.presentation,
           item.sale_price,
           item.prep_cost,
-          item.suggested_price
-        )
-      ),
-    [dishes, query]
+          item.margin,
+          marginBadge(marginKind(item)).label
+        );
+      }),
+    [dishes, query, marginFilter]
   );
-  const paged = usePagedRows(visible, query);
-
-  const saveDefaultMarkup = async (event: FormEvent) => {
-    event.preventDefault();
-    if (!token) return;
-    setError("");
-    setOk("");
-    setSavingMarkup(true);
-    try {
-      const data = await reportsApi.setDefaultMarkup(token, Number(defaultMarkup));
-      setDishes(data.dishes);
-      setDefaultMarkup(String(data.default_markup_percent));
-      setOk("Porcentaje de incremento actualizado. El precio de venta vigente no cambia.");
-    } catch (err) {
-      setError(err instanceof ApiError ? err.message : "No se pudo guardar");
-    } finally {
-      setSavingMarkup(false);
-    }
-  };
+  const paged = usePagedRows(visible, `${query}|${marginFilter}`);
 
   const openDetail = async (dishId: number) => {
     if (!token) return;
@@ -152,32 +171,8 @@ export function ReportsPage() {
     try {
       const data = await reportsApi.costDetail(token, dishId);
       setDetail(data.dish);
-      setDetailMarkup(String(data.dish.markup_percent));
     } catch (err) {
       setError(err instanceof ApiError ? err.message : "No se pudo abrir el detalle");
-    }
-  };
-
-  const saveDishMarkup = async (event: FormEvent) => {
-    event.preventDefault();
-    if (!token || !detail) return;
-    setError("");
-    setOk("");
-    setSavingDetail(true);
-    try {
-      const data = await reportsApi.setDishMarkup(
-        token,
-        detail.dish_id,
-        Number(detailMarkup)
-      );
-      setDetail(data.dish);
-      setDetailMarkup(String(data.dish.markup_percent));
-      await loadCosts();
-      setOk("Precio sugerido actualizado. El precio de venta vigente no cambia.");
-    } catch (err) {
-      setError(err instanceof ApiError ? err.message : "No se pudo guardar");
-    } finally {
-      setSavingDetail(false);
     }
   };
 
@@ -207,31 +202,38 @@ export function ReportsPage() {
       </div>
 
       {error && !detail ? <div className="alert alert-error">{error}</div> : null}
-      {ok && !detail ? <div className="alert alert-ok">{ok}</div> : null}
 
       {tab === "costos" ? (
         <>
-          <section className="panel">
-            <form className="filter-grid" onSubmit={saveDefaultMarkup}>
-              <label>
-                Incremento sobre el costo (%)
-                <input
-                  type="number"
-                  min="0"
-                  step="0.1"
-                  value={defaultMarkup}
-                  onChange={(e) => setDefaultMarkup(e.target.value)}
-                />
-              </label>
-              <div>
-                <button className="btn btn-primary" type="submit" disabled={savingMarkup}>
-                  {savingMarkup ? "Guardando..." : "Aplicar a platos sin porcentaje propio"}
-                </button>
+          <section className="ops-kpis ops-kpis-4">
+            <article className="ops-kpi">
+              <div className="ops-kpi-top">
+                <span>Margen promedio</span>
               </div>
-            </form>
-            <p className="hint">
-              El sugerido es costo × (1 + incremento). No modifica el precio de venta ni las recetas.
-            </p>
+              <strong>{percent(summary.avgMargin)}</strong>
+              <p>ganancia sobre el costo</p>
+            </article>
+            <article className="ops-kpi">
+              <div className="ops-kpi-top">
+                <span>A pérdida</span>
+              </div>
+              <strong>{summary.loss}</strong>
+              <p>costo mayor al precio</p>
+            </article>
+            <article className="ops-kpi">
+              <div className="ops-kpi-top">
+                <span>Costo alto</span>
+              </div>
+              <strong>{summary.high}</strong>
+              <p>insumos ≥ 45 % del precio</p>
+            </article>
+            <article className="ops-kpi">
+              <div className="ops-kpi-top">
+                <span>Sin receta completa</span>
+              </div>
+              <strong>{summary.incomplete}</strong>
+              <p>falta receta o precios</p>
+            </article>
           </section>
 
           <section className="panel">
@@ -239,7 +241,7 @@ export function ReportsPage() {
               <div>
                 <h2>Costo de preparación</h2>
                 <p>
-                  {visible.length} {visible.length === 1 ? "plato" : "platos"}
+                  {visible.length} {visible.length === 1 ? "plato" : "platos"} · precio de carta vigente
                 </p>
               </div>
               <div className="list-head-tools">
@@ -251,6 +253,23 @@ export function ReportsPage() {
                 />
               </div>
             </div>
+            <div className="filter-grid">
+              <label>
+                Estado del margen
+                <select
+                  value={marginFilter}
+                  onChange={(e) =>
+                    setMarginFilter(e.target.value as "all" | MarginKind)
+                  }
+                >
+                  <option value="all">Todos</option>
+                  <option value="ok">En rango</option>
+                  <option value="alto">Costo alto</option>
+                  <option value="perdida">A pérdida</option>
+                  <option value="incompleto">Receta incompleta</option>
+                </select>
+              </label>
+            </div>
             <div className="table-wrap">
               <table>
                 <thead>
@@ -260,24 +279,28 @@ export function ReportsPage() {
                     <th>Precio vigente</th>
                     <th>Ganancia</th>
                     <th>% sobre costo</th>
-                    <th>Sugerido</th>
+                    <th>Costo / precio</th>
+                    <th>Estado</th>
                     <th></th>
                   </tr>
                 </thead>
                 <tbody>
-                  {paged.rows.map((item) => (
+                  {paged.rows.map((item) => {
+                    const kind = marginKind(item);
+                    const badge = marginBadge(kind);
+                    return (
                     <tr key={item.dish_id}>
                       <td>
                         <strong>{dishLabel(item)}</strong>
-                        {item.recipe_incomplete ? (
-                          <div className="hint">Receta incompleta o sin precios</div>
-                        ) : null}
                       </td>
                       <td>{money(item.prep_cost)}</td>
                       <td>{money(item.sale_price)}</td>
                       <td>{money(item.margin)}</td>
                       <td>{percent(item.margin_percent)}</td>
-                      <td>{money(item.suggested_price)}</td>
+                      <td>{percent(costShare(item))}</td>
+                      <td>
+                        <span className={badge.className}>{badge.label}</span>
+                      </td>
                       <td>
                         <button
                           type="button"
@@ -288,7 +311,8 @@ export function ReportsPage() {
                         </button>
                       </td>
                     </tr>
-                  ))}
+                    );
+                  })}
                 </tbody>
               </table>
               {!visible.length ? (
@@ -375,10 +399,45 @@ export function ReportsPage() {
           >
             <h2>{dishLabel(detail)}</h2>
             {error ? <div className="alert alert-error">{error}</div> : null}
-            <p className="hint">
-              Precio vigente {money(detail.sale_price)} · Costo {money(detail.prep_cost)} · Ganancia{" "}
-              {money(detail.margin)} ({percent(detail.margin_percent)})
-            </p>
+            {(() => {
+              const kind = marginKind(detail);
+              const badge = marginBadge(kind);
+              const top = [...detail.ingredients]
+                .filter((line) => line.line_cost > 0)
+                .sort((a, b) => b.line_cost - a.line_cost)[0];
+              return (
+                <>
+                  <p>
+                    <span className={badge.className}>{badge.label}</span>
+                  </p>
+                  <div className="filter-grid">
+                    <div>
+                      <div className="hint">Precio de carta</div>
+                      <strong>{money(detail.sale_price)}</strong>
+                    </div>
+                    <div>
+                      <div className="hint">Costo de preparación</div>
+                      <strong>{money(detail.prep_cost)}</strong>
+                    </div>
+                    <div>
+                      <div className="hint">Ganancia</div>
+                      <strong>
+                        {money(detail.margin)} ({percent(detail.margin_percent)})
+                      </strong>
+                    </div>
+                    <div>
+                      <div className="hint">Costo respecto al precio</div>
+                      <strong>{percent(costShare(detail))}</strong>
+                    </div>
+                  </div>
+                  {top ? (
+                    <p className="hint">
+                      El insumo que más pesa es {top.name} ({money(top.line_cost)}).
+                    </p>
+                  ) : null}
+                </>
+              );
+            })()}
             <div className="table-wrap">
               <table>
                 <thead>
@@ -418,34 +477,15 @@ export function ReportsPage() {
                 <div className="empty">Este plato no tiene receta</div>
               ) : null}
             </div>
-            <form className="form-grid" onSubmit={saveDishMarkup}>
-              <label>
-                Incremento de este plato (%)
-                <input
-                  type="number"
-                  min="0"
-                  step="0.1"
-                  value={detailMarkup}
-                  onChange={(e) => setDetailMarkup(e.target.value)}
-                />
-              </label>
-              <label>
-                Precio sugerido
-                <input value={money(detail.suggested_price)} readOnly />
-              </label>
-              <div className="form-footer">
-                <button
-                  type="button"
-                  className="btn btn-ghost"
-                  onClick={() => setDetail(null)}
-                >
-                  Cerrar
-                </button>
-                <button className="btn btn-primary" type="submit" disabled={savingDetail}>
-                  {savingDetail ? "Guardando..." : "Actualizar sugerido"}
-                </button>
-              </div>
-            </form>
+            <div className="form-footer">
+              <button
+                type="button"
+                className="btn btn-ghost"
+                onClick={() => setDetail(null)}
+              >
+                Cerrar
+              </button>
+            </div>
           </div>
         </div>
       ) : null}

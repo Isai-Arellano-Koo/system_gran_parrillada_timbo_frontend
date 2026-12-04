@@ -492,18 +492,6 @@ export const reportsApi = {
     apiRequest<DishCostDetailResponse>(`/api/reports/costs/${dishId}`, {
       token,
     }),
-  setDefaultMarkup: (token: string, percent: number) =>
-    apiRequest<DishCostsResponse>("/api/reports/markup", {
-      method: "PATCH",
-      token,
-      body: { percent },
-    }),
-  setDishMarkup: (token: string, dishId: number, percent: number | null) =>
-    apiRequest<DishCostDetailResponse>(`/api/reports/costs/${dishId}/markup`, {
-      method: "PATCH",
-      token,
-      body: { percent },
-    }),
   stats: (token: string) =>
     apiRequest<ReportStats>("/api/reports/stats", { token }),
 };

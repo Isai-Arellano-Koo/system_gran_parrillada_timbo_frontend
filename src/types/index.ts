@@ -349,9 +349,6 @@ export type DishCostSummary = {
   prep_cost: number;
   margin: number;
   margin_percent: number | null;
-  markup_percent: number;
-  markup_is_default: boolean;
-  suggested_price: number;
   recipe_incomplete: boolean;
 };
 
@@ -373,12 +370,10 @@ export type DishCostDetail = DishCostSummary & {
 };
 
 export type DishCostsResponse = {
-  default_markup_percent: number;
   dishes: DishCostSummary[];
 };
 
 export type DishCostDetailResponse = {
-  default_markup_percent: number;
   dish: DishCostDetail;
 };
 
