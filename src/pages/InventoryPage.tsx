@@ -31,6 +31,13 @@ function typeLabel(type: string) {
   return MOVE_TYPES.find((item) => item.value === type)?.label || type;
 }
 
+function typeBadgeClass(type: string) {
+  if (type === "entrada" || type === "devolucion") return "badge badge-ok";
+  if (type === "merma") return "badge badge-danger";
+  if (type === "ajuste") return "badge badge-warn";
+  return "badge badge-out";
+}
+
 function startOfToday() {
   const date = new Date();
   date.setHours(0, 0, 0, 0);
@@ -705,7 +712,7 @@ export function InventoryPage() {
                     </td>
                     <td>{m.ingredient?.name || m.ingredient_id}</td>
                     <td>
-                      <span className="badge badge-edit">{typeLabel(m.type)}</span>
+                      <span className={typeBadgeClass(m.type)}>{typeLabel(m.type)}</span>
                       {m.purchase_receipt?.has_image ? (
                         <span className="hint"> · foto</span>
                       ) : null}
@@ -766,7 +773,9 @@ export function InventoryPage() {
                   <span>Tipo</span>
                 </div>
                 <strong style={{ fontSize: "1.15rem" }}>
-                  {typeLabel(moveDetail.type)}
+                  <span className={typeBadgeClass(moveDetail.type)}>
+                    {typeLabel(moveDetail.type)}
+                  </span>
                 </strong>
               </article>
               <article className="ops-kpi">

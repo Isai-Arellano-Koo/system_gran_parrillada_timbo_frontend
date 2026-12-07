@@ -1265,6 +1265,16 @@ button.badge:disabled {
   color: var(--danger);
 }
 
+.badge-out {
+  background: rgba(234, 88, 12, 0.14);
+  color: #ea580c;
+}
+
+[data-theme="dark"] .badge-out {
+  background: rgba(251, 146, 60, 0.18);
+  color: #fdba74;
+}
+
 .st {
   --st: var(--st-free);
   --st-bg: var(--st-free-bg);
