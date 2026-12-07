@@ -190,7 +190,7 @@ export function PurchasesPage() {
             <div className="empty">
               {receipts.length
                 ? "Nada coincide con la búsqueda"
-                : "Aún no hay comprobantes. Regístralos desde Inventario."}
+                : "Aún no hay comprobantes"}
             </div>
           ) : null}
         </div>

@@ -168,9 +168,6 @@ export function PurchaseReceiptDialog({
       >
         <div className="purchase-dialog-head">
           <h2 id="purchase-dialog-title">Registrar compra</h2>
-          <p className="hint">
-            Completa el comprobante y los ingredientes adquiridos
-          </p>
         </div>
 
         {error ? <div className="alert alert-error">{error}</div> : null}
@@ -217,11 +214,8 @@ export function PurchaseReceiptDialog({
                     setRuc(e.target.value.replace(/\D/g, "").slice(0, 11))
                   }
                   inputMode="numeric"
-                  placeholder="11 dígitos si lo tienes"
+                  placeholder="11 dígitos"
                 />
-                <span className="hint">
-                  Opcional también en factura: basta con la foto del comprobante
-                </span>
               </label>
 
               <label className="purchase-field">
@@ -249,7 +243,6 @@ export function PurchaseReceiptDialog({
             <h3>Fotografía del comprobante</h3>
             <div className="purchase-photo-grid">
               <div className="purchase-photo-drop">
-                <p>Adjunta una imagen o toma una fotografía</p>
                 <div className="actions">
                   <button
                     type="button"
@@ -298,9 +291,7 @@ export function PurchaseReceiptDialog({
                   </div>
                 </div>
               ) : (
-                <div className="purchase-photo-empty hint">
-                  La foto es opcional, pero ayuda si no anotas serie o RUC
-                </div>
+                <div className="purchase-photo-empty hint">Sin foto</div>
               )}
             </div>
           </section>

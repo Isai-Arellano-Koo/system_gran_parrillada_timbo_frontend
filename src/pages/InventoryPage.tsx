@@ -586,8 +586,7 @@ export function InventoryPage() {
               <h2>Movimientos</h2>
               <p>
                 {visibleMoves.length}{" "}
-                {visibleMoves.length === 1 ? "movimiento" : "movimientos"} ·
-                haz clic para ver el detalle
+                {visibleMoves.length === 1 ? "movimiento" : "movimientos"}
               </p>
             </div>
           </div>
@@ -884,7 +883,7 @@ export function InventoryPage() {
                         }}
                       />
                     ) : (
-                      <p className="hint">Este comprobante no tiene fotografía.</p>
+                      <p className="hint">Sin fotografía</p>
                     )}
                     {receiptDetail?.items?.length ? (
                       <div className="table-wrap" style={{ marginTop: 12 }}>
@@ -949,9 +948,6 @@ export function InventoryPage() {
             onClick={(event) => event.stopPropagation()}
           >
             <h2 id="inventory-entry-title">Registrar entrada</h2>
-            <p className="hint">
-              Ingreso simple de un solo ingrediente, sin comprobante.
-            </p>
             {error ? <div className="alert alert-error">{error}</div> : null}
             <form className="form-grid" onSubmit={onSubmit}>
               <label>

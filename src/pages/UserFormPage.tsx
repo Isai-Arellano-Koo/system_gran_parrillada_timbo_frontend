@@ -187,7 +187,6 @@ export function UserFormPage() {
                   autoComplete="off"
                   spellCheck={false}
                 />
-                <small>Se utilizará para iniciar sesión.</small>
               </label>
 
               <label className="field">
@@ -202,9 +201,6 @@ export function UserFormPage() {
                   required
                   autoComplete="off"
                 />
-                {!editing ? (
-                  <small>Puede ser cualquier correo. La persona lo confirma en su primer ingreso.</small>
-                ) : null}
               </label>
             </div>
 
@@ -243,7 +239,6 @@ export function UserFormPage() {
                     )}
                   </button>
                 </div>
-                <small>Usa al menos 8 caracteres.</small>
               </label>
 
               <label className="field">

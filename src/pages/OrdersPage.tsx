@@ -861,12 +861,6 @@ export function OrdersPage() {
 
         <section className="panel">
           <h2>Mesas</h2>
-          <p className="muted table-join-hint">
-            Celular o tablet: deja presionada una mesa y toca la otra. En
-            computadora puedes arrastrar una sobre otra. Si el grupo lo armaste
-            tú, puedes separarlo cuando las mesas estén libres. Los grupos de
-            administración no se separan aquí.
-          </p>
           <StatusLegend variant="salon" />
           {joinSource != null ? (
             <div className="table-join-banner">

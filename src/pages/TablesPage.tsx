@@ -134,10 +134,6 @@ export function TablesPage() {
       {message ? <div className="alert alert-ok">{message}</div> : null}
 
       <section className="panel">
-        <p className="muted table-join-hint">
-          Toca mesas libres para seleccionarlas y agruparlas. Las ocupadas no se
-          pueden inhabilitar ni agrupar.
-        </p>
         <div className="table-grid">
           {tables.map((table) => {
             const grouped = (table.group_numbers?.length || 0) > 1;

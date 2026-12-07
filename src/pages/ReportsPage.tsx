@@ -187,28 +187,24 @@ export function ReportsPage() {
                 <span>Margen promedio</span>
               </div>
               <strong>{percent(summary.avgMargin)}</strong>
-              <p>ganancia sobre el costo</p>
             </article>
             <article className="ops-kpi">
               <div className="ops-kpi-top">
                 <span>A pérdida</span>
               </div>
               <strong>{summary.loss}</strong>
-              <p>costo mayor al precio</p>
             </article>
             <article className="ops-kpi">
               <div className="ops-kpi-top">
                 <span>Costo alto</span>
               </div>
               <strong>{summary.high}</strong>
-              <p>insumos ≥ 45 % del precio</p>
             </article>
             <article className="ops-kpi">
               <div className="ops-kpi-top">
                 <span>Sin receta completa</span>
               </div>
               <strong>{summary.incomplete}</strong>
-              <p>falta receta o precios</p>
             </article>
           </section>
 
@@ -217,7 +213,7 @@ export function ReportsPage() {
               <div>
                 <h2>Costo de preparación</h2>
                 <p>
-                  {visible.length} {visible.length === 1 ? "plato" : "platos"} · precio de carta vigente
+                  {visible.length} {visible.length === 1 ? "plato" : "platos"}
                 </p>
               </div>
               <div className="list-head-tools">
@@ -324,67 +320,55 @@ export function ReportsPage() {
                 <span>Ganancia estimada</span>
               </div>
               <strong>{money(stats?.totals.profit || 0)}</strong>
-              <p>venta menos costo actual</p>
             </article>
             <article className="ops-kpi">
               <div className="ops-kpi-top">
                 <span>Margen sobre costo</span>
               </div>
               <strong>{percent(stats?.totals.margin_percent || 0)}</strong>
-              <p>ganancia / costo de receta</p>
             </article>
           </section>
 
           <section className="panel ops-panel">
             <h2>Ventas de los últimos 14 días</h2>
-            <p className="hint">Monto cobrado por día, hora de Lima. El tooltip muestra platos y pedidos.</p>
             <DailySalesChart rows={stats?.by_day || []} />
           </section>
 
           <div className="reports-charts">
             <section className="panel ops-panel">
               <h2>Ganancia por plato</h2>
-              <p className="hint">Azul ventas, gris costo, verde ganancia. Pasa el cursor para el detalle.</p>
               <ProfitChart rows={stats?.by_profit || []} />
             </section>
             <section className="panel ops-panel">
               <h2>Platos más vendidos</h2>
-              <p className="hint">Cantidad cobrada. Cada plato tiene un color distinto.</p>
               <SoldChart rows={stats?.by_sold || []} />
             </section>
             <section className="panel ops-panel">
               <h2>Mesas más usadas</h2>
-              <p className="hint">Pedidos de salón confirmados o cerrados. Cada mesa tiene su propio color.</p>
               <TablesChart rows={stats?.by_tables || []} />
             </section>
             <section className="panel ops-panel">
               <h2>Ventas por modalidad</h2>
-              <p className="hint">Salón, delivery y para llevar según lo cobrado.</p>
               <ModalityChart rows={stats?.by_modality || []} />
             </section>
             <section className="panel ops-panel">
               <h2>Ventas por categoría</h2>
-              <p className="hint">Qué familia de la carta genera más ingreso.</p>
               <CategoryChart rows={stats?.by_category || []} />
             </section>
             <section className="panel ops-panel">
               <h2>Ventas por mesero</h2>
-              <p className="hint">Pedidos cobrados atendidos por cada mesero.</p>
               <WaiterChart rows={stats?.by_waiter || []} />
             </section>
             <section className="panel ops-panel reports-chart-wide">
               <h2>Ventas por hora</h2>
-              <p className="hint">En qué horas del día se concentra la venta cobrada.</p>
               <HourChart rows={stats?.by_hour || []} />
             </section>
             <section className="panel ops-panel">
               <h2>Menor margen</h2>
-              <p className="hint">Platos que dejan menos ganancia relativa al costo de receta.</p>
               <MarginChart rows={stats?.by_margin_low || []} tone="low" />
             </section>
             <section className="panel ops-panel">
               <h2>Mayor margen</h2>
-              <p className="hint">Platos más rentables sobre el costo actual.</p>
               <MarginChart rows={stats?.by_margin_high || []} tone="high" />
             </section>
           </div>
@@ -408,9 +392,6 @@ export function ReportsPage() {
             {(() => {
               const kind = marginKind(detail);
               const badge = marginBadge(kind);
-              const top = [...detail.ingredients]
-                .filter((line) => line.line_cost > 0)
-                .sort((a, b) => b.line_cost - a.line_cost)[0];
               return (
                 <>
                   <p>
@@ -436,11 +417,6 @@ export function ReportsPage() {
                       <strong>{percent(costShare(detail))}</strong>
                     </div>
                   </div>
-                  {top ? (
-                    <p className="hint">
-                      El insumo que más pesa es {top.name} ({money(top.line_cost)}).
-                    </p>
-                  ) : null}
                   <IngredientCostChart rows={detail.ingredients} />
                 </>
               );
