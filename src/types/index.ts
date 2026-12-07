@@ -296,8 +296,12 @@ export type InventoryMovement = {
   purchase_receipt?: {
     id: number;
     type: string;
-    document_number: string;
+    document_number?: string | null;
     supplier_name: string;
+    ruc?: string | null;
+    issued_at?: string;
+    total?: number | string;
+    has_image?: boolean;
   } | null;
   order?: {
     id: number;

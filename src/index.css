@@ -1213,6 +1213,19 @@ th {
   letter-spacing: 0.04em;
 }
 
+tr.click-row {
+  cursor: pointer;
+}
+
+tr.click-row:hover td {
+  background: color-mix(in srgb, var(--accent) 8%, transparent);
+}
+
+tr.click-row:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: -2px;
+}
+
 button.badge {
   border: none;
   cursor: pointer;
