@@ -167,9 +167,14 @@ export function IngredientsPage() {
         <div>
           <h1>Ingredientes</h1>
         </div>
-        <Link className="btn btn-ghost" to="/inventory">
-          Ir a inventario
-        </Link>
+        <div className="actions">
+          <Link className="btn btn-ghost" to="/compras">
+            Registrar compra
+          </Link>
+          <Link className="btn btn-ghost" to="/inventory">
+            Ir a inventario
+          </Link>
+        </div>
       </div>
 
       {error && !showForm ? <div className="alert alert-error">{error}</div> : null}

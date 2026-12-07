@@ -1,4 +1,4 @@
-import { apiRequest } from "./client";
+import { apiBlob, apiRequest } from "./client";
 import { loginBody } from "./loginBody";
 import type {
   LoginResponse,
@@ -7,6 +7,7 @@ import type {
   Dish,
   Ingredient,
   InventoryMovement,
+  PurchaseReceipt,
   KitchenTicket,
   Order,
   OrdersHistoryResponse,
@@ -494,4 +495,34 @@ export const reportsApi = {
     }),
   stats: (token: string) =>
     apiRequest<ReportStats>("/api/reports/stats", { token }),
+};
+
+export const purchasesApi = {
+  list: (token: string) =>
+    apiRequest<PurchaseReceipt[]>("/api/purchases", { token }),
+  get: (token: string, id: number) =>
+    apiRequest<PurchaseReceipt>(`/api/purchases/${id}`, { token }),
+  create: (
+    token: string,
+    body: {
+      type: "factura" | "boleta";
+      supplier_name: string;
+      ruc?: string;
+      document_number: string;
+      issued_at: string;
+      image?: string | null;
+      items: Array<{
+        ingredient_id: number;
+        quantity: number;
+        unit_price: number;
+      }>;
+    }
+  ) =>
+    apiRequest<PurchaseReceipt>("/api/purchases", {
+      method: "POST",
+      token,
+      body,
+    }),
+  image: (token: string, id: number) =>
+    apiBlob(`/api/purchases/${id}/image`, token),
 };

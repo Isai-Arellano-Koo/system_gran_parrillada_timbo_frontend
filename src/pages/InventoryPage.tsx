@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState, type FormEvent } from "react";
+import { Link } from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
 import { useLiveReload } from "../context/LiveContext";
 import { catalogApi, inventoryApi } from "../api/services";
@@ -243,9 +244,14 @@ export function InventoryPage() {
         <div>
           <h1>Inventario</h1>
         </div>
-        <button type="button" className="btn btn-primary" onClick={openEntry}>
-          Registrar entrada
-        </button>
+        <div className="actions">
+          <Link className="btn btn-ghost" to="/compras">
+            Comprobantes
+          </Link>
+          <button type="button" className="btn btn-primary" onClick={openEntry}>
+            Registrar entrada
+          </button>
+        </div>
       </div>
 
       {error && !showEntry ? <div className="alert alert-error">{error}</div> : null}
@@ -526,7 +532,7 @@ export function InventoryPage() {
                 <th>Tipo</th>
                 <th>Cantidad</th>
                 <th>Precio unit.</th>
-                <th>Pedido</th>
+                <th>Pedido / compra</th>
                 <th>Descripción</th>
                 <th>Usuario</th>
               </tr>
@@ -557,7 +563,11 @@ export function InventoryPage() {
                         }`
                       : "—"}
                   </td>
-                  <td>{movementOrderLabel(m)}</td>
+                  <td>
+                    {m.purchase_receipt
+                      ? `${m.purchase_receipt.type} ${m.purchase_receipt.document_number}`
+                      : movementOrderLabel(m)}
+                  </td>
                   <td>{m.reason || "—"}</td>
                   <td>{m.user?.name || "—"}</td>
                 </tr>

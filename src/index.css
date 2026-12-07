@@ -1997,6 +1997,27 @@ tr.st-band td:first-child {
   align-items: start;
 }
 
+.reports-charts {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 1rem;
+  align-items: start;
+}
+
+.reports-chart-wide {
+  grid-column: 1 / -1;
+}
+
+.reports-charts .ops-panel {
+  min-width: 0;
+}
+
+.reports-charts .empty {
+  min-height: 180px;
+  display: grid;
+  place-items: center;
+}
+
 .ops-panel h2 {
   margin: 0;
 }
@@ -2732,7 +2753,8 @@ tr.st-band td:first-child {
 }
 
 @media (max-width: 1100px) {
-  .ops-split {
+  .ops-split,
+  .reports-charts {
     grid-template-columns: 1fr;
   }
 
@@ -3029,7 +3051,8 @@ tr.st-band td:first-child {
     grid-template-columns: 1fr;
   }
 
-  .ops-split {
+  .ops-split,
+  .reports-charts {
     grid-template-columns: 1fr;
   }
 }

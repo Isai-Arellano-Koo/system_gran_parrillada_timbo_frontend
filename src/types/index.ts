@@ -292,12 +292,44 @@ export type InventoryMovement = {
   created_at?: string;
   ingredient?: Ingredient;
   user?: User;
+  purchase_receipt_id?: number | null;
+  purchase_receipt?: {
+    id: number;
+    type: string;
+    document_number: string;
+    supplier_name: string;
+  } | null;
   order?: {
     id: number;
     code: string;
     table_id: number;
     table?: { id: number; number: number };
   } | null;
+};
+
+export type PurchaseReceiptItem = {
+  id: number;
+  ingredient_id: number;
+  quantity: number | string;
+  unit: string;
+  price_unit: PriceUnit;
+  unit_price: number | string;
+  line_total: number | string;
+  ingredient?: Pick<Ingredient, "id" | "name" | "unit" | "price_unit">;
+};
+
+export type PurchaseReceipt = {
+  id: number;
+  type: "factura" | "boleta";
+  supplier_name: string;
+  ruc?: string | null;
+  document_number: string;
+  issued_at: string;
+  total: number | string;
+  has_image?: boolean;
+  created_at?: string;
+  user?: Pick<User, "id" | "name">;
+  items?: PurchaseReceiptItem[];
 };
 
 export type StockAlert = {
@@ -383,6 +415,8 @@ export type ReportStats = {
     sales: number;
     prep_cost: number;
     profit: number;
+    orders?: number;
+    margin_percent?: number;
   };
   by_profit: Array<{
     dish_id: number;
@@ -402,5 +436,54 @@ export type ReportStats = {
     table_id: number;
     label: string;
     orders: number;
+  }>;
+  by_day?: Array<{
+    day: string;
+    sales: number;
+    quantity: number;
+    orders: number;
+  }>;
+  by_hour?: Array<{
+    hour: number;
+    label: string;
+    sales: number;
+    quantity: number;
+  }>;
+  by_modality?: Array<{
+    modality: string;
+    label: string;
+    sales: number;
+    quantity: number;
+    orders: number;
+  }>;
+  by_category?: Array<{
+    name: string;
+    sales: number;
+    quantity: number;
+  }>;
+  by_waiter?: Array<{
+    waiter_id: number;
+    name: string;
+    sales: number;
+    quantity: number;
+    orders: number;
+  }>;
+  by_margin_low?: Array<{
+    dish_id: number;
+    name: string;
+    quantity: number;
+    sales: number;
+    prep_cost: number;
+    profit: number;
+    margin_percent: number;
+  }>;
+  by_margin_high?: Array<{
+    dish_id: number;
+    name: string;
+    quantity: number;
+    sales: number;
+    prep_cost: number;
+    profit: number;
+    margin_percent: number;
   }>;
 };

@@ -13,10 +13,16 @@ import { matchesQuery } from "../helpers/search";
 import { usePagedRows } from "../helpers/pagination";
 import { TablePager } from "../components/TablePager";
 import {
+  CategoryChart,
+  DailySalesChart,
+  HourChart,
   IngredientCostChart,
+  MarginChart,
+  ModalityChart,
   ProfitChart,
   SoldChart,
   TablesChart,
+  WaiterChart,
 } from "../components/ReportChart";
 
 function money(value: number | string | null | undefined) {
@@ -298,7 +304,7 @@ export function ReportsPage() {
         </>
       ) : (
         <>
-          <section className="ops-kpis">
+          <section className="ops-kpis ops-kpis-4">
             <article className="ops-kpi">
               <div className="ops-kpi-top">
                 <span>Ventas</span>
@@ -311,7 +317,7 @@ export function ReportsPage() {
                 <span>Costo estimado</span>
               </div>
               <strong>{money(stats?.totals.prep_cost || 0)}</strong>
-              <p>según recetas vigentes</p>
+              <p>{stats?.totals.orders || 0} pedidos</p>
             </article>
             <article className="ops-kpi">
               <div className="ops-kpi-top">
@@ -320,26 +326,68 @@ export function ReportsPage() {
               <strong>{money(stats?.totals.profit || 0)}</strong>
               <p>venta menos costo actual</p>
             </article>
+            <article className="ops-kpi">
+              <div className="ops-kpi-top">
+                <span>Margen sobre costo</span>
+              </div>
+              <strong>{percent(stats?.totals.margin_percent || 0)}</strong>
+              <p>ganancia / costo de receta</p>
+            </article>
           </section>
 
-          <div className="ops-split">
+          <section className="panel ops-panel">
+            <h2>Ventas de los últimos 14 días</h2>
+            <p className="hint">Monto cobrado por día, hora de Lima. El tooltip muestra platos y pedidos.</p>
+            <DailySalesChart rows={stats?.by_day || []} />
+          </section>
+
+          <div className="reports-charts">
             <section className="panel ops-panel">
               <h2>Ganancia por plato</h2>
-              <p className="hint">Ventas y costo en barras, ganancia en línea. Pasa el cursor para ver el detalle.</p>
+              <p className="hint">Azul ventas, gris costo, verde ganancia. Pasa el cursor para el detalle.</p>
               <ProfitChart rows={stats?.by_profit || []} />
             </section>
             <section className="panel ops-panel">
               <h2>Platos más vendidos</h2>
-              <p className="hint">Cantidad cobrada. El tooltip muestra también el monto vendido.</p>
+              <p className="hint">Cantidad cobrada. Cada plato tiene un color distinto.</p>
               <SoldChart rows={stats?.by_sold || []} />
             </section>
+            <section className="panel ops-panel">
+              <h2>Mesas más usadas</h2>
+              <p className="hint">Pedidos de salón confirmados o cerrados. Cada mesa tiene su propio color.</p>
+              <TablesChart rows={stats?.by_tables || []} />
+            </section>
+            <section className="panel ops-panel">
+              <h2>Ventas por modalidad</h2>
+              <p className="hint">Salón, delivery y para llevar según lo cobrado.</p>
+              <ModalityChart rows={stats?.by_modality || []} />
+            </section>
+            <section className="panel ops-panel">
+              <h2>Ventas por categoría</h2>
+              <p className="hint">Qué familia de la carta genera más ingreso.</p>
+              <CategoryChart rows={stats?.by_category || []} />
+            </section>
+            <section className="panel ops-panel">
+              <h2>Ventas por mesero</h2>
+              <p className="hint">Pedidos cobrados atendidos por cada mesero.</p>
+              <WaiterChart rows={stats?.by_waiter || []} />
+            </section>
+            <section className="panel ops-panel reports-chart-wide">
+              <h2>Ventas por hora</h2>
+              <p className="hint">En qué horas del día se concentra la venta cobrada.</p>
+              <HourChart rows={stats?.by_hour || []} />
+            </section>
+            <section className="panel ops-panel">
+              <h2>Menor margen</h2>
+              <p className="hint">Platos que dejan menos ganancia relativa al costo de receta.</p>
+              <MarginChart rows={stats?.by_margin_low || []} tone="low" />
+            </section>
+            <section className="panel ops-panel">
+              <h2>Mayor margen</h2>
+              <p className="hint">Platos más rentables sobre el costo actual.</p>
+              <MarginChart rows={stats?.by_margin_high || []} tone="high" />
+            </section>
           </div>
-
-          <section className="panel">
-            <h2>Mesas más usadas</h2>
-            <p className="hint">Participación de cada mesa en pedidos de salón confirmados o cerrados.</p>
-            <TablesChart rows={stats?.by_tables || []} />
-          </section>
         </>
       )}
 
