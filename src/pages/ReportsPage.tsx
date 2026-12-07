@@ -12,6 +12,12 @@ import { dishLabel } from "../types";
 import { matchesQuery } from "../helpers/search";
 import { usePagedRows } from "../helpers/pagination";
 import { TablePager } from "../components/TablePager";
+import {
+  IngredientCostChart,
+  ProfitChart,
+  SoldChart,
+  TablesChart,
+} from "../components/ReportChart";
 
 function money(value: number | string | null | undefined) {
   if (value == null || Number.isNaN(Number(value))) return "—";
@@ -56,42 +62,6 @@ function marginBadge(kind: MarginKind) {
   if (kind === "perdida") return { className: "badge badge-danger", label: "Pérdida" };
   if (kind === "alto") return { className: "badge badge-warn", label: "Costo alto" };
   return { className: "badge badge-ok", label: "En rango" };
-}
-
-function BarChart({
-  items,
-  valueKey,
-  labelKey,
-  formatValue,
-}: {
-  items: Array<Record<string, string | number>>;
-  valueKey: string;
-  labelKey: string;
-  formatValue: (value: number) => string;
-}) {
-  const max = Math.max(0, ...items.map((item) => Number(item[valueKey]) || 0));
-  if (!items.length) {
-    return <div className="empty">Aún no hay datos para graficar</div>;
-  }
-  return (
-    <div className="chart-bars" role="img" aria-label="Gráfico de barras">
-      {items.map((item, index) => {
-        const value = Number(item[valueKey]) || 0;
-        const width = max > 0 ? Math.max(4, (value / max) * 100) : 0;
-        return (
-          <div className="chart-row" key={`${item[labelKey]}-${index}`}>
-            <span className="chart-label" title={String(item[labelKey])}>
-              {item[labelKey]}
-            </span>
-            <div className="chart-track">
-              <div className="chart-fill" style={{ width: `${width}%` }} />
-            </div>
-            <span className="chart-value">{formatValue(value)}</span>
-          </div>
-        );
-      })}
-    </div>
-  );
 }
 
 export function ReportsPage() {
@@ -355,32 +325,20 @@ export function ReportsPage() {
           <div className="ops-split">
             <section className="panel ops-panel">
               <h2>Ganancia por plato</h2>
-              <BarChart
-                items={(stats?.by_profit || []) as Array<Record<string, string | number>>}
-                valueKey="profit"
-                labelKey="name"
-                formatValue={money}
-              />
+              <p className="hint">Ventas y costo en barras, ganancia en línea. Pasa el cursor para ver el detalle.</p>
+              <ProfitChart rows={stats?.by_profit || []} />
             </section>
             <section className="panel ops-panel">
               <h2>Platos más vendidos</h2>
-              <BarChart
-                items={(stats?.by_sold || []) as Array<Record<string, string | number>>}
-                valueKey="quantity"
-                labelKey="name"
-                formatValue={(value) => String(value)}
-              />
+              <p className="hint">Cantidad cobrada. El tooltip muestra también el monto vendido.</p>
+              <SoldChart rows={stats?.by_sold || []} />
             </section>
           </div>
 
           <section className="panel">
             <h2>Mesas más usadas</h2>
-            <BarChart
-              items={(stats?.by_tables || []) as Array<Record<string, string | number>>}
-              valueKey="orders"
-              labelKey="label"
-              formatValue={(value) => `${value} pedidos`}
-            />
+            <p className="hint">Participación de cada mesa en pedidos de salón confirmados o cerrados.</p>
+            <TablesChart rows={stats?.by_tables || []} />
           </section>
         </>
       )}
@@ -435,6 +393,7 @@ export function ReportsPage() {
                       El insumo que más pesa es {top.name} ({money(top.line_cost)}).
                     </p>
                   ) : null}
+                  <IngredientCostChart rows={detail.ingredients} />
                 </>
               );
             })()}
