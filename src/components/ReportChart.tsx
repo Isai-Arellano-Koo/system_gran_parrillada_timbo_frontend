@@ -161,12 +161,25 @@ export function DailySalesChart({ rows }: { rows: NonNullable<ReportStats["by_da
   return <ChartShell option={option} height={280} empty={!rows.some((row) => row.sales > 0)} />;
 }
 
+function axisMoney(value: number) {
+  const abs = Math.abs(value);
+  if (abs >= 1000) return `S/ ${(value / 1000).toFixed(abs >= 10000 ? 0 : 1)}k`;
+  return `S/ ${Math.round(value)}`;
+}
+
 export function ProfitChart({ rows }: { rows: ReportStats["by_profit"] }) {
   const colors = useChartColors();
   const option = useMemo<EChartsOption>(() => {
     const names = rows.map((row) => row.name);
     return {
       ...baseOption(colors),
+      grid: {
+        left: 8,
+        right: 20,
+        top: 52,
+        bottom: 36,
+        containLabel: true,
+      },
       tooltip: {
         trigger: "axis",
         axisPointer: { type: "shadow" },
@@ -186,21 +199,33 @@ export function ProfitChart({ rows }: { rows: ReportStats["by_profit"] }) {
       },
       legend: {
         data: ["Ventas", "Costo", "Ganancia"],
-        textStyle: { color: colors.muted },
+        top: 4,
+        left: "center",
+        itemGap: 16,
+        textStyle: { color: colors.muted, fontSize: 12 },
       },
       yAxis: {
         type: "category",
-        data: names.map((name) => shortLabel(name)),
+        data: names.map((name) => shortLabel(name, 18)),
         inverse: true,
-        axisLabel: { color: colors.muted, fontSize: 11 },
+        axisLabel: {
+          color: colors.muted,
+          fontSize: 11,
+          width: 110,
+          overflow: "truncate",
+        },
         axisLine: { lineStyle: { color: colors.line } },
         axisTick: { show: false },
       },
       xAxis: {
         type: "value",
+        splitNumber: 4,
         axisLabel: {
           color: colors.muted,
-          formatter: (value: number) => `S/ ${value}`,
+          fontSize: 11,
+          hideOverlap: true,
+          margin: 10,
+          formatter: (value: number) => axisMoney(value),
         },
         splitLine: { lineStyle: { color: colors.split } },
         axisLine: { show: false },
@@ -236,7 +261,7 @@ export function ProfitChart({ rows }: { rows: ReportStats["by_profit"] }) {
   return (
     <ChartShell
       option={option}
-      height={Math.max(300, rows.length * 40)}
+      height={Math.max(320, rows.length * 44)}
       empty={!rows.length}
     />
   );
