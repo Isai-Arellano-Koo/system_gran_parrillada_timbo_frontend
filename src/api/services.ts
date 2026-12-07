@@ -508,7 +508,7 @@ export const purchasesApi = {
       type: "factura" | "boleta";
       supplier_name: string;
       ruc?: string;
-      document_number: string;
+      document_number?: string;
       issued_at: string;
       image?: string | null;
       items: Array<{

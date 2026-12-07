@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState, type FormEvent } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
 import { useLiveReload } from "../context/LiveContext";
@@ -8,21 +8,11 @@ import type { Ingredient, PurchaseReceipt } from "../types";
 import { matchesQuery } from "../helpers/search";
 import { usePagedRows } from "../helpers/pagination";
 import { TablePager } from "../components/TablePager";
-
-type Line = {
-  key: string;
-  ingredient_id: string;
-  quantity: string;
-  unit_price: string;
-};
+import { PurchaseReceiptDialog } from "../components/PurchaseReceiptDialog";
 
 function money(value: number | string | null | undefined) {
   if (value == null || Number.isNaN(Number(value))) return "—";
   return `S/ ${Number(value).toFixed(2)}`;
-}
-
-function todayInput() {
-  return new Date().toLocaleDateString("en-CA", { timeZone: "America/Lima" });
 }
 
 function priceUnitLabel(unit?: string) {
@@ -31,40 +21,8 @@ function priceUnitLabel(unit?: string) {
   return "kg";
 }
 
-function comparableQty(quantity: number, unit: string, priceUnit: string) {
-  if (unit === "g" && priceUnit === "kg") return quantity / 1000;
-  if (unit === "ml" && priceUnit === "lt") return quantity / 1000;
-  if (unit === priceUnit) return quantity;
-  if (unit === "kg" && priceUnit === "kg") return quantity;
-  if (unit === "lt" && priceUnit === "lt") return quantity;
-  if (unit === "unidad" && priceUnit === "unidad") return quantity;
-  return null;
-}
-
 function receiptTypeLabel(type: string) {
   return type === "factura" ? "Factura" : "Boleta";
-}
-
-function emptyLine(): Line {
-  return {
-    key: `${Date.now()}-${Math.random()}`,
-    ingredient_id: "",
-    quantity: "",
-    unit_price: "",
-  };
-}
-
-function readImage(file: File) {
-  return new Promise<string>((resolve, reject) => {
-    if (file.size > 5 * 1024 * 1024) {
-      reject(new Error("La fotografía no puede superar 5 MB"));
-      return;
-    }
-    const reader = new FileReader();
-    reader.onload = () => resolve(String(reader.result || ""));
-    reader.onerror = () => reject(new Error("No se pudo leer la fotografía"));
-    reader.readAsDataURL(file);
-  });
 }
 
 export function PurchasesPage() {
@@ -75,15 +33,6 @@ export function PurchasesPage() {
   const [error, setError] = useState("");
   const [ok, setOk] = useState("");
   const [showForm, setShowForm] = useState(false);
-  const [saving, setSaving] = useState(false);
-  const [type, setType] = useState<"factura" | "boleta">("boleta");
-  const [supplier, setSupplier] = useState("");
-  const [ruc, setRuc] = useState("");
-  const [documentNumber, setDocumentNumber] = useState("");
-  const [issuedAt, setIssuedAt] = useState(todayInput);
-  const [image, setImage] = useState<string | null>(null);
-  const [imageName, setImageName] = useState("");
-  const [lines, setLines] = useState<Line[]>([emptyLine()]);
   const [detail, setDetail] = useState<PurchaseReceipt | null>(null);
   const [photoUrl, setPhotoUrl] = useState<string | null>(null);
 
@@ -130,85 +79,6 @@ export function PurchasesPage() {
   );
   const paged = usePagedRows(visible, query);
 
-  const lineAmounts = lines.map((line) => {
-    const ingredient = ingredients.find(
-      (item) => String(item.id) === line.ingredient_id
-    );
-    const qty = Number(line.quantity);
-    const price = Number(line.unit_price);
-    if (!ingredient || !(qty > 0) || !(price > 0)) return 0;
-    const comparable = comparableQty(
-      qty,
-      ingredient.unit,
-      ingredient.price_unit || "kg"
-    );
-    if (comparable == null) return 0;
-    return comparable * price;
-  });
-  const formTotal = lineAmounts.reduce((sum, value) => sum + value, 0);
-
-  const resetForm = () => {
-    setType("boleta");
-    setSupplier("");
-    setRuc("");
-    setDocumentNumber("");
-    setIssuedAt(todayInput());
-    setImage(null);
-    setImageName("");
-    setLines([emptyLine()]);
-    setShowForm(false);
-  };
-
-  const onPickImage = async (file?: File) => {
-    if (!file) {
-      setImage(null);
-      setImageName("");
-      return;
-    }
-    try {
-      setImage(await readImage(file));
-      setImageName(file.name);
-      setError("");
-    } catch (err) {
-      setImage(null);
-      setImageName("");
-      setError(err instanceof Error ? err.message : "No se pudo adjuntar la foto");
-    }
-  };
-
-  const onSubmit = async (event: FormEvent) => {
-    event.preventDefault();
-    if (!token) return;
-    setError("");
-    setOk("");
-    const items = lines
-      .filter((line) => line.ingredient_id)
-      .map((line) => ({
-        ingredient_id: Number(line.ingredient_id),
-        quantity: Number(line.quantity),
-        unit_price: Number(line.unit_price),
-      }));
-    setSaving(true);
-    try {
-      await purchasesApi.create(token, {
-        type,
-        supplier_name: supplier.trim(),
-        ruc: ruc.trim() || undefined,
-        document_number: documentNumber.trim(),
-        issued_at: issuedAt,
-        image: image || null,
-        items,
-      });
-      setOk("Comprobante registrado. El stock y los costos unitarios se actualizaron.");
-      resetForm();
-      await load();
-    } catch (err) {
-      setError(err instanceof ApiError ? err.message : "No se pudo registrar");
-    } finally {
-      setSaving(false);
-    }
-  };
-
   const openDetail = async (id: number) => {
     if (!token) return;
     setError("");
@@ -251,7 +121,7 @@ export function PurchasesPage() {
               setShowForm(true);
             }}
           >
-            Registrar comprobante
+            Entrada con comprobante
           </button>
         </div>
       </div>
@@ -300,7 +170,7 @@ export function PurchasesPage() {
                     <strong>{item.supplier_name}</strong>
                     {item.ruc ? <div className="hint">RUC {item.ruc}</div> : null}
                   </td>
-                  <td>{item.document_number}</td>
+                  <td>{item.document_number || "—"}</td>
                   <td>{money(item.total)}</td>
                   <td>{item.has_image ? "Sí" : "No"}</td>
                   <td>
@@ -320,7 +190,7 @@ export function PurchasesPage() {
             <div className="empty">
               {receipts.length
                 ? "Nada coincide con la búsqueda"
-                : "Aún no hay comprobantes"}
+                : "Aún no hay comprobantes. Regístralos desde Inventario."}
             </div>
           ) : null}
         </div>
@@ -331,212 +201,17 @@ export function PurchasesPage() {
         />
       </section>
 
-      {showForm ? (
-        <div
-          className="dialog-backdrop"
-          role="presentation"
-          onClick={() => {
-            if (!saving) resetForm();
+      {showForm && token ? (
+        <PurchaseReceiptDialog
+          token={token}
+          ingredients={ingredients}
+          onClose={() => setShowForm(false)}
+          onSaved={async () => {
+            setShowForm(false);
+            setOk("Comprobante registrado. El stock y los costos unitarios se actualizaron.");
+            await load();
           }}
-        >
-          <div
-            className="dialog panel dialog-wide"
-            role="dialog"
-            aria-modal="true"
-            onClick={(event) => event.stopPropagation()}
-          >
-            <h2>Registrar comprobante</h2>
-            {error ? <div className="alert alert-error">{error}</div> : null}
-            <form className="form-grid" onSubmit={onSubmit}>
-              <label>
-                Tipo
-                <select
-                  value={type}
-                  onChange={(e) =>
-                    setType(e.target.value === "factura" ? "factura" : "boleta")
-                  }
-                >
-                  <option value="boleta">Boleta</option>
-                  <option value="factura">Factura</option>
-                </select>
-              </label>
-              <label>
-                Fecha de emisión
-                <input
-                  type="date"
-                  value={issuedAt}
-                  onChange={(e) => setIssuedAt(e.target.value)}
-                  required
-                />
-              </label>
-              <label>
-                Proveedor
-                <input
-                  value={supplier}
-                  onChange={(e) => setSupplier(e.target.value)}
-                  required
-                />
-              </label>
-              <label>
-                RUC {type === "factura" ? "" : "(opcional)"}
-                <input
-                  value={ruc}
-                  onChange={(e) => setRuc(e.target.value.replace(/\D/g, "").slice(0, 11))}
-                  inputMode="numeric"
-                  required={type === "factura"}
-                />
-              </label>
-              <label>
-                Número o serie
-                <input
-                  value={documentNumber}
-                  onChange={(e) => setDocumentNumber(e.target.value)}
-                  required
-                />
-              </label>
-              <label>
-                Fotografía (opcional)
-                <input
-                  type="file"
-                  accept="image/jpeg,image/png,image/webp"
-                  capture="environment"
-                  onChange={(e) => void onPickImage(e.target.files?.[0])}
-                />
-              </label>
-              {imageName ? <p className="hint">{imageName}</p> : null}
-
-              <div style={{ gridColumn: "1 / -1" }}>
-                <div className="list-head">
-                  <h2>Ingredientes</h2>
-                  <button
-                    type="button"
-                    className="btn btn-ghost"
-                    onClick={() => setLines((current) => [...current, emptyLine()])}
-                  >
-                    Agregar ingrediente
-                  </button>
-                </div>
-                {lines.map((line, index) => {
-                  const ingredient = ingredients.find(
-                    (item) => String(item.id) === line.ingredient_id
-                  );
-                  return (
-                    <div className="filter-grid" key={line.key}>
-                      <label>
-                        Ingrediente
-                        <select
-                          value={line.ingredient_id}
-                          onChange={(e) => {
-                            const id = e.target.value;
-                            const selected = ingredients.find(
-                              (item) => String(item.id) === id
-                            );
-                            setLines((current) =>
-                              current.map((item) =>
-                                item.key === line.key
-                                  ? {
-                                      ...item,
-                                      ingredient_id: id,
-                                      unit_price: selected
-                                        ? String(Number(selected.estimated_price || 0) || "")
-                                        : item.unit_price,
-                                    }
-                                  : item
-                              )
-                            );
-                          }}
-                          required
-                        >
-                          <option value="">Seleccionar...</option>
-                          {ingredients.map((item) => (
-                            <option key={item.id} value={item.id}>
-                              {item.name} ({item.unit})
-                            </option>
-                          ))}
-                        </select>
-                      </label>
-                      <label>
-                        Cantidad {ingredient ? `(${ingredient.unit})` : ""}
-                        <input
-                          type="number"
-                          min="0.001"
-                          step="0.001"
-                          value={line.quantity}
-                          onChange={(e) =>
-                            setLines((current) =>
-                              current.map((item) =>
-                                item.key === line.key
-                                  ? { ...item, quantity: e.target.value }
-                                  : item
-                              )
-                            )
-                          }
-                          required
-                        />
-                      </label>
-                      <label>
-                        Precio unit.{" "}
-                        {ingredient
-                          ? `(S/ / ${priceUnitLabel(ingredient.price_unit)})`
-                          : ""}
-                        <input
-                          type="number"
-                          min="0.0001"
-                          step="0.0001"
-                          value={line.unit_price}
-                          onChange={(e) =>
-                            setLines((current) =>
-                              current.map((item) =>
-                                item.key === line.key
-                                  ? { ...item, unit_price: e.target.value }
-                                  : item
-                              )
-                            )
-                          }
-                          required
-                        />
-                      </label>
-                      <label>
-                        Importe
-                        <input value={money(lineAmounts[index])} readOnly />
-                      </label>
-                      {lines.length > 1 ? (
-                        <button
-                          type="button"
-                          className="btn btn-ghost"
-                          onClick={() =>
-                            setLines((current) =>
-                              current.filter((item) => item.key !== line.key)
-                            )
-                          }
-                        >
-                          Quitar
-                        </button>
-                      ) : null}
-                    </div>
-                  );
-                })}
-                <p>
-                  <strong>Total: {money(formTotal)}</strong>
-                </p>
-              </div>
-
-              <div className="form-footer">
-                <button
-                  type="button"
-                  className="btn btn-ghost"
-                  onClick={resetForm}
-                  disabled={saving}
-                >
-                  Cancelar
-                </button>
-                <button className="btn btn-primary" type="submit" disabled={saving}>
-                  {saving ? "Guardando..." : "Confirmar compra"}
-                </button>
-              </div>
-            </form>
-          </div>
-        </div>
+        />
       ) : null}
 
       {detail ? (
@@ -548,7 +223,8 @@ export function PurchasesPage() {
             onClick={(event) => event.stopPropagation()}
           >
             <h2>
-              {receiptTypeLabel(detail.type)} {detail.document_number}
+              {receiptTypeLabel(detail.type)}
+              {detail.document_number ? ` ${detail.document_number}` : ""}
             </h2>
             <p className="hint">
               {detail.supplier_name}

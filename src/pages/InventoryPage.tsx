@@ -9,6 +9,7 @@ import { orderCodeLabel } from "../types";
 import { matchesQuery } from "../helpers/search";
 import { usePagedRows } from "../helpers/pagination";
 import { TablePager } from "../components/TablePager";
+import { PurchaseReceiptDialog } from "../components/PurchaseReceiptDialog";
 
 const MOVE_TYPES = [
   { value: "", label: "Todos los tipos" },
@@ -73,6 +74,7 @@ export function InventoryPage() {
   const [moveFrom, setMoveFrom] = useState("");
   const [moveTo, setMoveTo] = useState("");
   const [showEntry, setShowEntry] = useState(false);
+  const [showPurchase, setShowPurchase] = useState(false);
   const [saving, setSaving] = useState(false);
   const [reviewingId, setReviewingId] = useState<number | null>(null);
 
@@ -210,7 +212,15 @@ export function InventoryPage() {
   const openEntry = () => {
     setError("");
     setOk("");
+    setShowPurchase(false);
     setShowEntry(true);
+  };
+
+  const openPurchase = () => {
+    setError("");
+    setOk("");
+    setShowEntry(false);
+    setShowPurchase(true);
   };
 
   const onSubmit = async (e: FormEvent) => {
@@ -246,16 +256,23 @@ export function InventoryPage() {
         </div>
         <div className="actions">
           <Link className="btn btn-ghost" to="/compras">
-            Comprobantes
+            Ver comprobantes
           </Link>
-          <button type="button" className="btn btn-primary" onClick={openEntry}>
+          <button type="button" className="btn btn-ghost" onClick={openEntry}>
             Registrar entrada
+          </button>
+          <button type="button" className="btn btn-primary" onClick={openPurchase}>
+            Entrada con comprobante
           </button>
         </div>
       </div>
 
-      {error && !showEntry ? <div className="alert alert-error">{error}</div> : null}
-      {ok && !showEntry ? <div className="alert alert-ok">{ok}</div> : null}
+      {error && !showEntry && !showPurchase ? (
+        <div className="alert alert-error">{error}</div>
+      ) : null}
+      {ok && !showEntry && !showPurchase ? (
+        <div className="alert alert-ok">{ok}</div>
+      ) : null}
 
       <section className="panel">
           <h2>Alertas de stock mínimo</h2>
@@ -603,6 +620,7 @@ export function InventoryPage() {
             onClick={(event) => event.stopPropagation()}
           >
             <h2 id="inventory-entry-title">Registrar entrada</h2>
+            <p className="hint">Ingreso simple de un solo ingrediente, sin comprobante.</p>
             {error ? <div className="alert alert-error">{error}</div> : null}
             <form className="form-grid" onSubmit={onSubmit}>
               <label>
@@ -683,6 +701,21 @@ export function InventoryPage() {
             </form>
           </div>
         </div>
+      ) : null}
+
+      {showPurchase && token ? (
+        <PurchaseReceiptDialog
+          token={token}
+          ingredients={ingredients}
+          onClose={() => setShowPurchase(false)}
+          onSaved={async () => {
+            setShowPurchase(false);
+            setOk(
+              "Compra registrada. El stock y los costos unitarios se actualizaron."
+            );
+            await load();
+          }}
+        />
       ) : null}
     </div>
   );

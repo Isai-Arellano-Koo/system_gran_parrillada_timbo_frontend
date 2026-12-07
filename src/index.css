@@ -1574,6 +1574,143 @@ tr.st-band td:first-child {
   overflow: auto;
 }
 
+.dialog.purchase-dialog {
+  width: min(920px, 100%);
+  max-height: min(92dvh, 960px);
+}
+
+.purchase-dialog-head h2 {
+  margin: 0;
+}
+
+.purchase-dialog-head .hint {
+  margin: 0.25rem 0 0;
+}
+
+.purchase-form {
+  display: grid;
+  gap: 1.15rem;
+}
+
+.purchase-section {
+  display: grid;
+  gap: 0.7rem;
+}
+
+.purchase-section h3 {
+  margin: 0;
+  font-size: 0.95rem;
+}
+
+.purchase-fields {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.75rem 0.9rem;
+}
+
+.purchase-field {
+  display: grid;
+  gap: 0.35rem;
+  min-width: 0;
+}
+
+.purchase-label {
+  color: var(--muted);
+  font-size: 0.78rem;
+  font-weight: 600;
+}
+
+.purchase-type-toggle {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.4rem;
+  padding: 0.25rem;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--bg);
+}
+
+.purchase-type-toggle button {
+  border: 0;
+  border-radius: 9px;
+  background: transparent;
+  color: var(--muted);
+  font: inherit;
+  font-weight: 600;
+  padding: 0.55rem 0.7rem;
+  cursor: pointer;
+}
+
+.purchase-type-toggle button.is-active {
+  background: var(--accent);
+  color: #fff;
+}
+
+.purchase-photo-grid {
+  display: grid;
+  grid-template-columns: 1.1fr 0.9fr;
+  gap: 0.85rem;
+  align-items: stretch;
+}
+
+.purchase-photo-drop,
+.purchase-photo-empty,
+.purchase-photo-preview {
+  border: 1px dashed var(--line);
+  border-radius: 14px;
+  padding: 1rem;
+  background: var(--bg);
+}
+
+.purchase-photo-drop {
+  display: grid;
+  gap: 0.75rem;
+  place-content: center;
+  text-align: center;
+  min-height: 140px;
+}
+
+.purchase-photo-preview {
+  display: grid;
+  grid-template-columns: 96px 1fr;
+  gap: 0.75rem;
+  align-items: center;
+}
+
+.purchase-photo-preview img {
+  width: 96px;
+  height: 96px;
+  object-fit: cover;
+  border-radius: 10px;
+}
+
+.purchase-items-table select,
+.purchase-items-table input {
+  width: 100%;
+  min-width: 0;
+}
+
+.purchase-footer {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: end;
+  gap: 0.85rem;
+  padding-top: 0.35rem;
+  border-top: 1px solid var(--line);
+}
+
+.purchase-footer strong {
+  font-size: 1.05rem;
+}
+
+@media (max-width: 760px) {
+  .purchase-fields,
+  .purchase-photo-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
 .dialog textarea,
 .field textarea {
   width: 100%;

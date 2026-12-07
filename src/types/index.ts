@@ -323,7 +323,7 @@ export type PurchaseReceipt = {
   type: "factura" | "boleta";
   supplier_name: string;
   ruc?: string | null;
-  document_number: string;
+  document_number?: string | null;
   issued_at: string;
   total: number | string;
   has_image?: boolean;
