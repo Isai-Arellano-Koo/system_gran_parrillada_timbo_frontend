@@ -13,7 +13,9 @@ Cada colaborador inicia sesión y ve solo las pantallas de su rol: el administra
 
 - **Acceso:** inicio de sesión con correo o usuario, confirmación del correo con código y recuperación de contraseña.
 - **Carta y recetas:** categorías, platos con pestañas por categoría y receta de cada plato.
-- **Inventario:** entradas de stock, movimientos con filtros, alertas de stock mínimo y revisión de mermas.
+- **Inventario:** entradas de stock (con foto del comprobante), movimientos con filtros, alertas de stock mínimo y revisión de mermas.
+- **Compras:** registro de comprobantes de proveedores con su foto, que dan entrada de stock.
+- **Reportes:** costo y ganancia por plato, y estadísticas de ventas con gráficos.
 - **Pedidos:** atención de **mesa**, **delivery** y **para llevar**, con búsqueda de platos, observaciones, validación de stock, confirmación, platos extra, devoluciones, pago, cierre y cancelación.
 - **Mesas:** plano de mesas con colores por estado, unir y separar mesas arrastrando (también en pantallas táctiles), habilitar o inhabilitar mesas.
 - **Cocina:** comandas con el estado de cada plato, el nombre del mesero y la fecha y hora del pedido, con filtros y ordenamiento.
@@ -26,7 +28,7 @@ Cada colaborador inicia sesión y ve solo las pantallas de su rol: el administra
 |---|---|---|
 | Sprint 1 | HU16, HU01, HU02, HU03 | Registro de usuarios por rol, inicio de sesión, ingredientes, stock inicial y entradas |
 | Sprint 2 | Historias del Sprint Backlog entre HU04 y HU15, y mejoras aprobadas | Carta y recetas, flujo del pedido (apertura, validación de stock, confirmación, extras, pago y cierre), cocina, movimientos y alertas de inventario, historial de cambios de estado de usuarios |
-| Mejoras posteriores | Funcionalidades adicionales al backlog inicial | Delivery y para llevar, unir y separar mesas, notificaciones en vivo, historial y platos vendidos, devoluciones y mermas |
+| Mejoras posteriores | Funcionalidades adicionales al backlog inicial | Delivery y para llevar, unir y separar mesas, notificaciones en vivo, historial y platos vendidos, devoluciones y mermas, compras con comprobante y reportes con gráficos |
 
 Qué historias entraron en cada sprint y su estado de validación se registran en el tablero de Trello.
 
@@ -39,6 +41,7 @@ Qué historias entraron en cada sprint y su estado de validación se registran e
 | Navegación | React Router 7 |
 | Estado global | Context API (sesión, tema claro/oscuro y actualizaciones en vivo) |
 | Tiempo real | Canal SSE del backend (`/api/live`) |
+| Gráficos | Apache ECharts con `echarts-for-react` |
 | Calidad de código | oxlint |
 | Pruebas | Vitest |
 | Despliegue | Railway |
@@ -94,7 +97,9 @@ En el despliegue, `VITE_API_URL` debe apuntar a la URL pública del backend y de
 | `/categories` | Categorías de la carta | admin |
 | `/dishes/recetas`, `/dishes/:id/receta` | Recetas de cada plato (HU05) | admin |
 | `/ingredients` | Ingredientes (HU02) | admin |
-| `/inventory` | Inventario: entradas de stock, movimientos con filtros (HU14), alertas de stock mínimo (HU15) y revisión de mermas | admin |
+| `/inventory` | Inventario: entradas de stock con foto del comprobante, movimientos con filtros y comprobante asociado (HU14), alertas de stock mínimo (HU15) y revisión de mermas | admin |
+| `/compras` | Compras: comprobantes de proveedores (factura o boleta) con su foto y sus ingredientes | admin |
+| `/reportes` | Reportes: costos y ganancia por plato, y estadísticas de ventas con gráficos | admin |
 | `/tables` | Mesas: habilitar o inhabilitar con motivo e historial de cambios | admin |
 | `/historial-pedidos` | Historial de pedidos de mesa, delivery y para llevar | admin |
 | `/dishes` | Carta de platos, con pestañas por categoría (HU04) | admin, mesero |
@@ -123,8 +128,14 @@ Las rutas protegidas redirigen al inicio de sesión si no hay sesión activa, y 
 **Notificaciones y tiempo real**
 - Cuando cocina marca un plato como listo, el mesero responsable ve la notificación en la campanita, con sonido, y puede ir al pedido. La leyenda de colores explica los estados de pedidos y mesas.
 
-**Inventario**
+**Inventario y compras**
 - Las devoluciones de platos generan mermas pendientes; el administrador decide si se **recuperan** (el stock vuelve) o se **descartan**.
+- En **Compras** se registra un comprobante con proveedor, fecha, ingredientes, cantidades y precios, y se adjunta su foto (JPEG, PNG o WebP, máximo 5 MB). Cada ingrediente recibe su entrada de stock, y en **Inventario** el movimiento muestra el comprobante y su detalle.
+- Se pueden buscar comprobantes por proveedor, RUC o número.
+
+**Reportes**
+- **Costos de platos:** costo de preparación según la receta, precio, ganancia, porcentaje sobre el costo y relación costo/precio, con avisos de "Costo alto" y filtros.
+- **Estadísticas:** ventas, costo y ganancia estimada, margen y gráficos de ventas de los últimos 14 días, por hora, por modalidad, por categoría y por plato. Las horas son las de Lima.
 
 ## Estructura del proyecto
 
@@ -132,7 +143,8 @@ Las rutas protegidas redirigen al inicio de sesión si no hay sesión activa, y 
 src/
 ├── api/           # Cliente HTTP, servicios y armado del cuerpo de login
 ├── components/    # AppLayout, ProtectedRoute, ThemeToggle, NotificationBell,
-│                  #   OrderStockActions, StatusLegend, TablePager, UserStatusHistory
+│                  #   OrderStockActions, PurchaseReceiptDialog, ReportChart,
+│                  #   StatusLegend, TablePager, UserStatusHistory
 ├── constants/     # Roles y sus descripciones
 ├── context/       # AuthContext, ThemeContext y LiveContext (tiempo real)
 ├── helpers/       # Fechas, paginación, búsqueda, sonido de notificación,
@@ -170,6 +182,8 @@ Cubre el armado del cuerpo de login (correo si el identificador contiene `@`, us
 | Menú lateral adaptable (responsive) | El menú se adapta al tamaño de pantalla para poder usar el sistema en computadora o en dispositivos más pequeños. |
 | Gestos táctiles para unir mesas | El mesero usa el sistema desde pantallas táctiles, donde arrastrar con el dedo es más natural que hacer clic. |
 | Búsqueda, filtros y paginación en las tablas | Con una carta de 19 categorías y muchos movimientos de inventario, las listas largas se vuelven difíciles de usar. |
+| Gráficos con Apache ECharts | Los reportes de ventas se entienden mejor en gráficos que en tablas largas; ECharts permite tooltips con el detalle de platos y pedidos. |
+| Foto del comprobante enviada al backend | La imagen se valida y se guarda en el servidor, así el navegador no maneja claves de almacenamiento. |
 | Colores por estado y leyenda | El estado de mesas y pedidos se reconoce de un vistazo, sin abrir cada pedido. |
 | Actualización en vivo con `LiveContext` | El servidor avisa qué área cambió y la pantalla vuelve a consultar solo esos datos, sin recargar la página. |
 | Notificación con sonido al mesero | Un plato listo debe servirse pronto; el aviso evita que el mesero tenga que consultar cocina. |
@@ -197,6 +211,8 @@ Cubre el armado del cuerpo de login (correo si el identificador contiene `@`, us
 2. Como mesero, unir dos mesas arrastrando una sobre otra y separarlas.
 3. Devolver un plato y, como administrador, revisar la merma en **Inventario**.
 4. Como administrador, inhabilitar una mesa, revisar el historial de pedidos y los platos vendidos.
+5. En **Compras**, registrar un comprobante con su foto y comprobar en **Inventario** que el movimiento muestra el comprobante.
+6. En **Reportes**, revisar el costo y la ganancia por plato y los gráficos de ventas.
 
 ## Pendiente y limitaciones
 
@@ -213,5 +229,5 @@ Cubre el armado del cuerpo de login (correo si el identificador contiene `@`, us
 | Alessandro Del Piero Chavarria Medina | Scrum Master / Developer | Facilitación de Scrum, seguimiento del tablero y README |
 | Isai Kaleb Arellano Koo | Developer | Desarrollo del backend y del frontend (código y base de datos) |
 | Paul Marcelo Challco Peña | Integrator / UX-UI | Informe técnico y documentación |
-| Victor Samir Huallpa Alvites | Developer | Apoyo en desarrollo a Isai y a Mateo, y pruebas del Sprint 2 en el backend |
+| Victor Samir Huallpa Alvites | Developer | Apoyo en desarrollo a Isai y a Mateo, y pruebas de los Sprints 2 y 3 en el backend |
 
