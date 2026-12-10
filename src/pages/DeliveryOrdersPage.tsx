@@ -1,10 +1,17 @@
 import { useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import { createPortal } from "react-dom";
+import { useNavigate, useSearchParams } from "react-router-dom";
+import { subscribeOpenOrder } from "../helpers/openOrder";
 import { useAuth } from "../context/AuthContext";
 import { catalogApi, ordersApi } from "../api/services";
 import { ApiError } from "../api/client";
 import type { Category, Dish, Order, OrderDetail } from "../types";
-import { attentionLabel, kitchenStatusLabel, orderCodeLabel } from "../types";
+import {
+  attentionLabel,
+  isOffsiteOrder,
+  kitchenStatusLabel,
+  orderCodeLabel,
+} from "../types";
 import { formatDateTime } from "../helpers/datetime";
 import { matchesQuery } from "../helpers/search";
 import { useLiveReload } from "../context/LiveContext";
@@ -58,6 +65,9 @@ function statusClass(order: Order) {
 
 export function DeliveryOrdersPage() {
   const { token } = useAuth();
+  const navigate = useNavigate();
+  const [params, setSearchParams] = useSearchParams();
+  const wantedOrder = Number(params.get("order") || 0);
   const [categories, setCategories] = useState<Category[]>([]);
   const [dishes, setDishes] = useState<Dish[]>([]);
   const [orders, setOrders] = useState<Order[]>([]);
@@ -135,7 +145,14 @@ export function DeliveryOrdersPage() {
     return map;
   }, [details]);
 
-  const load = async (keepId?: number) => {
+  const clearOrderQuery = () => {
+    if (!params.get("order")) return;
+    const next = new URLSearchParams(params);
+    next.delete("order");
+    setSearchParams(next, { replace: true });
+  };
+
+  const load = async (keepId?: number | null) => {
     if (!token) return;
     const [categoryList, dishList, orderList] = await Promise.all([
       catalogApi.listCategories(token, true),
@@ -145,19 +162,18 @@ export function DeliveryOrdersPage() {
     setCategories(categoryList.filter((c) => c.is_active));
     setDishes(dishList.filter((d) => d.is_active));
     setOrders(orderList);
-    const id = keepId ?? activeOrder?.id;
-    if (id) {
-      const refreshed =
-        (await ordersApi.get(token, id).catch(() => null)) ||
-        orderList.find((o) => o.id === id) ||
-        null;
-      setActiveOrder(refreshed);
-      const nextNotes: Record<number, string> = {};
-      for (const detail of refreshed?.details || []) {
-        nextNotes[detail.id] = detail.observation || "";
-      }
-      setNotes(nextNotes);
+    const id = keepId === null ? null : keepId ?? activeOrder?.id;
+    if (!id) return;
+    const refreshed =
+      (await ordersApi.get(token, id).catch(() => null)) ||
+      orderList.find((o) => o.id === id) ||
+      null;
+    setActiveOrder(refreshed);
+    const nextNotes: Record<number, string> = {};
+    for (const detail of refreshed?.details || []) {
+      nextNotes[detail.id] = detail.observation || "";
     }
+    setNotes(nextNotes);
   };
 
   useEffect(() => {
@@ -166,8 +182,10 @@ export function DeliveryOrdersPage() {
     );
   }, [token]);
 
-  const liveOrderId = useRef(activeOrder?.id);
-  liveOrderId.current = activeOrder?.id;
+  const liveOrderId = useRef<number | null>(activeOrder?.id ?? null);
+  useEffect(() => {
+    liveOrderId.current = activeOrder?.id ?? null;
+  }, [activeOrder?.id]);
   useLiveReload(["orders", "catalog", "kitchen"], () => {
     load(liveOrderId.current).catch(() => undefined);
   });
@@ -177,6 +195,10 @@ export function DeliveryOrdersPage() {
   }, [activeOrder?.id]);
 
   const applyOrder = async (order: Order) => {
+    if (!isOffsiteOrder(order)) {
+      navigate(`/orders?order=${order.id}`, { replace: true });
+      return;
+    }
     setActiveOrder(order);
     const nextNotes: Record<number, string> = {};
     for (const detail of order.details || []) {
@@ -186,6 +208,46 @@ export function DeliveryOrdersPage() {
     setShowCancel(false);
     await load(order.id);
   };
+
+  const dismissTicket = async () => {
+    liveOrderId.current = null;
+    setActiveOrder(null);
+    setShowCancel(false);
+    clearOrderQuery();
+    await load(null);
+  };
+
+  const openOrderById = (orderId: number) => {
+    if (!token || !orderId) return;
+    setError("");
+    ordersApi
+      .get(token, orderId)
+      .then(async (order) => {
+        if (order.status === "cerrado" || order.status === "cancelado") {
+          clearOrderQuery();
+          return;
+        }
+        await applyOrder(order);
+        setTicketOpen(true);
+      })
+      .catch((err) =>
+        setError(
+          err instanceof ApiError ? err.message : "No se pudo abrir el pedido"
+        )
+      );
+  };
+
+  useEffect(() => {
+    if (!token || !wantedOrder) return;
+    openOrderById(wantedOrder);
+  }, [token, wantedOrder]);
+
+  useEffect(() => {
+    if (!token) return;
+    return subscribeOpenOrder((orderId) => {
+      openOrderById(orderId);
+    });
+  }, [token]);
 
   const createDelivery = async (e: FormEvent) => {
     e.preventDefault();
@@ -322,9 +384,8 @@ export function DeliveryOrdersPage() {
     setError("");
     try {
       await ordersApi.close(token, activeOrder.id);
+      await dismissTicket();
       setMessage("Pedido cerrado");
-      setActiveOrder(null);
-      await load();
     } catch (err) {
       setError(err instanceof ApiError ? err.message : "No se pudo cerrar");
     } finally {
@@ -338,10 +399,8 @@ export function DeliveryOrdersPage() {
     setError("");
     try {
       await ordersApi.cancel(token, activeOrder.id, cancelReason);
+      await dismissTicket();
       setMessage("Pedido cancelado");
-      setActiveOrder(null);
-      setShowCancel(false);
-      await load();
     } catch (err) {
       setError(err instanceof ApiError ? err.message : "No se pudo cancelar");
     } finally {
@@ -493,10 +552,6 @@ export function DeliveryOrdersPage() {
         <div className="page-head">
           <div>
             <h1>Delivery y para llevar</h1>
-            <p>
-              Pedidos sin mesa. Elige Delivery o Para llevar, agrégale platos y
-              confírmalo. Cocina ve el tipo y el inventario se descuenta igual.
-            </p>
             <StatusLegend variant="delivery" />
           </div>
           <div className="actions">
@@ -702,8 +757,7 @@ export function DeliveryOrdersPage() {
               type="button"
               className="btn btn-ghost"
               onClick={() => {
-                setActiveOrder(null);
-                load().catch(() => undefined);
+                void dismissTicket();
               }}
             >
               Pedidos

@@ -53,4 +53,21 @@ export async function apiRequest<T>(
   return data as T;
 }
 
+export async function apiBlob(
+  path: string,
+  token: string
+): Promise<Blob> {
+  const response = await fetch(`${API_URL}${path}`, {
+    headers: { Authorization: `Bearer ${token}` },
+  });
+  if (!response.ok) {
+    const data = await response.json().catch(() => ({}));
+    throw new ApiError(
+      (data as { message?: string }).message || "Error en la solicitud",
+      response.status
+    );
+  }
+  return response.blob();
+}
+
 export { API_URL };

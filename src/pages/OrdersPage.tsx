@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState, type PointerEvent } from "react";
 import { createPortal } from "react-dom";
-import { useSearchParams } from "react-router-dom";
+import { useNavigate, useSearchParams } from "react-router-dom";
 import { subscribeOpenOrder } from "../helpers/openOrder";
 import { useAuth } from "../context/AuthContext";
 import { catalogApi, ordersApi } from "../api/services";
@@ -9,6 +9,7 @@ import type { Category, Dish, Order, OrderDetail, TableItem } from "../types";
 import {
   dishLabel,
   kitchenStatusLabel,
+  isOffsiteOrder,
   orderCodeLabel,
   tableNumbers,
   tablesLabel,
@@ -78,6 +79,7 @@ function isSentToKitchen(detail: OrderDetail) {
 
 export function OrdersPage() {
   const { token, user } = useAuth();
+  const navigate = useNavigate();
   const [params, setSearchParams] = useSearchParams();
   const wantedOrder = Number(params.get("order") || 0);
   const [tables, setTables] = useState<TableItem[]>([]);
@@ -276,6 +278,10 @@ export function OrdersPage() {
   };
 
   const applyOrder = async (order: Order) => {
+    if (isOffsiteOrder(order)) {
+      navigate(`/delivery?order=${order.id}`, { replace: true });
+      return;
+    }
     setActiveOrder(order);
     const nextNotes: Record<number, string> = {};
     for (const detail of order.details || []) {
@@ -317,8 +323,9 @@ export function OrdersPage() {
     setBusy(true);
     setError("");
     try {
-      const order = await ordersApi.joinTables(token, fromId, toId);
-      setMessage(`${tablesLabel(order)} en un solo pedido`);
+      const list = await ordersApi.joinTables(token, fromId, toId);
+      setTables(list.filter((item) => item.is_active));
+      setMessage("Mesas unidas. Toca una para abrir el pedido.");
       await load();
     } catch (err) {
       setError(err instanceof ApiError ? err.message : "No se pudieron unir las mesas");
@@ -847,10 +854,6 @@ export function OrdersPage() {
         <div className="page-head">
           <div>
             <h1>Toma de pedidos</h1>
-            <p>
-              Toca una mesa para abrir el pedido. En el celular, deja presionada
-              una mesa y luego toca otra para unirlas.
-            </p>
           </div>
         </div>
         {error ? <div className="alert alert-error">{error}</div> : null}
@@ -858,12 +861,6 @@ export function OrdersPage() {
 
         <section className="panel">
           <h2>Mesas</h2>
-          <p className="muted table-join-hint">
-            Celular o tablet: deja presionada una mesa y toca la otra. En
-            computadora puedes arrastrar una sobre otra. Si el grupo lo armaste
-            tú, puedes separarlo cuando las mesas estén libres. Los grupos de
-            administración no se separan aquí.
-          </p>
           <StatusLegend variant="salon" />
           {joinSource != null ? (
             <div className="table-join-banner">
@@ -1165,10 +1162,7 @@ export function OrdersPage() {
                   {unsent.length ? (
                     unsent.map(renderLine)
                   ) : (
-                    <p className="muted">
-                      Si piden más, agrégalos desde la carta. Aparecerán aquí
-                      hasta enviarlos a cocina.
-                    </p>
+                    <p className="muted">Sin extras pendientes.</p>
                   )}
                 </section>
               </>

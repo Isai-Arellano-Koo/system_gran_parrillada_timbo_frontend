@@ -118,10 +118,6 @@ export function TablesPage() {
       <div className="page-head">
         <div>
           <h1>Mesas del salón</h1>
-          <p>
-            Habilita, inhabilita o agrupa mesas libres. No se puede cambiar una
-            mesa con pedido abierto.
-          </p>
         </div>
         <div className="actions">
           <button
@@ -138,10 +134,6 @@ export function TablesPage() {
       {message ? <div className="alert alert-ok">{message}</div> : null}
 
       <section className="panel">
-        <p className="muted table-join-hint">
-          Toca mesas libres para seleccionarlas y agruparlas. Las ocupadas no se
-          pueden inhabilitar ni agrupar.
-        </p>
         <div className="table-grid">
           {tables.map((table) => {
             const grouped = (table.group_numbers?.length || 0) > 1;

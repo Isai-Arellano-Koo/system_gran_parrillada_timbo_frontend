@@ -35,10 +35,14 @@ export type PendingEmailConfirmation = {
 
 export type LoginResponse = AuthResponse | PendingEmailConfirmation;
 
+export type PriceUnit = "kg" | "lt" | "unidad";
+
 export type Ingredient = {
   id: number;
   name: string;
   unit: "kg" | "g" | "lt" | "ml" | "unidad";
+  estimated_price?: number | string;
+  price_unit?: PriceUnit;
   stock_current: number | string;
   stock_minimum: number | string;
   is_active: boolean;
@@ -280,6 +284,7 @@ export type InventoryMovement = {
   ingredient_id: number;
   type: string;
   quantity: number | string;
+  unit_price?: number | string | null;
   reason?: string | null;
   order_id?: number | null;
   merma_review?: "pendiente" | "recuperada" | "descartada" | null;
@@ -287,12 +292,48 @@ export type InventoryMovement = {
   created_at?: string;
   ingredient?: Ingredient;
   user?: User;
+  purchase_receipt_id?: number | null;
+  purchase_receipt?: {
+    id: number;
+    type: string;
+    document_number?: string | null;
+    supplier_name: string;
+    ruc?: string | null;
+    issued_at?: string;
+    total?: number | string;
+    has_image?: boolean;
+  } | null;
   order?: {
     id: number;
     code: string;
     table_id: number;
     table?: { id: number; number: number };
   } | null;
+};
+
+export type PurchaseReceiptItem = {
+  id: number;
+  ingredient_id: number;
+  quantity: number | string;
+  unit: string;
+  price_unit: PriceUnit;
+  unit_price: number | string;
+  line_total: number | string;
+  ingredient?: Pick<Ingredient, "id" | "name" | "unit" | "price_unit">;
+};
+
+export type PurchaseReceipt = {
+  id: number;
+  type: "factura" | "boleta";
+  supplier_name: string;
+  ruc?: string | null;
+  document_number?: string | null;
+  issued_at: string;
+  total: number | string;
+  has_image?: boolean;
+  created_at?: string;
+  user?: Pick<User, "id" | "name">;
+  items?: PurchaseReceiptItem[];
 };
 
 export type StockAlert = {
@@ -312,12 +353,141 @@ export type WaiterNotification = {
   order_code: string;
   table_label: string;
   dish_label?: string;
+  modality?: AttentionModality | null;
   generated_at: string;
   attended_at: string | null;
 };
+
+export function isOffsiteOrder(order?: { modality?: string | null } | null) {
+  return order?.modality === "delivery" || order?.modality === "para_llevar";
+}
+
+export function notificationOrderPath(item: WaiterNotification) {
+  if (isOffsiteOrder(item)) return "/delivery";
+  const label = (item.table_label || "").toLowerCase();
+  if (label.includes("delivery") || label.includes("para llevar")) {
+    return "/delivery";
+  }
+  return "/orders";
+}
 
 export type WaiterNotificationList = {
   pending: WaiterNotification[];
   history: WaiterNotification[];
   pending_count: number;
+};
+
+export type DishCostSummary = {
+  dish_id: number;
+  name: string;
+  presentation: string;
+  sale_price: number;
+  prep_cost: number;
+  margin: number;
+  margin_percent: number | null;
+  recipe_incomplete: boolean;
+};
+
+export type DishCostLine = {
+  ingredient_id: number;
+  name: string;
+  quantity: number;
+  unit: string;
+  price_unit: PriceUnit;
+  quantity_comparable: number | null;
+  unit_cost: number;
+  line_cost: number;
+  source: "compras" | "estimado" | "sin_precio";
+  warning?: string;
+};
+
+export type DishCostDetail = DishCostSummary & {
+  ingredients: DishCostLine[];
+};
+
+export type DishCostsResponse = {
+  dishes: DishCostSummary[];
+};
+
+export type DishCostDetailResponse = {
+  dish: DishCostDetail;
+};
+
+export type ReportStats = {
+  totals: {
+    quantity: number;
+    sales: number;
+    prep_cost: number;
+    profit: number;
+    orders?: number;
+    margin_percent?: number;
+  };
+  by_profit: Array<{
+    dish_id: number;
+    name: string;
+    quantity: number;
+    sales: number;
+    prep_cost: number;
+    profit: number;
+  }>;
+  by_sold: Array<{
+    dish_id: number;
+    name: string;
+    quantity: number;
+    sales: number;
+  }>;
+  by_tables: Array<{
+    table_id: number;
+    label: string;
+    orders: number;
+  }>;
+  by_day?: Array<{
+    day: string;
+    sales: number;
+    quantity: number;
+    orders: number;
+  }>;
+  by_hour?: Array<{
+    hour: number;
+    label: string;
+    sales: number;
+    quantity: number;
+  }>;
+  by_modality?: Array<{
+    modality: string;
+    label: string;
+    sales: number;
+    quantity: number;
+    orders: number;
+  }>;
+  by_category?: Array<{
+    name: string;
+    sales: number;
+    quantity: number;
+  }>;
+  by_waiter?: Array<{
+    waiter_id: number;
+    name: string;
+    sales: number;
+    quantity: number;
+    orders: number;
+  }>;
+  by_margin_low?: Array<{
+    dish_id: number;
+    name: string;
+    quantity: number;
+    sales: number;
+    prep_cost: number;
+    profit: number;
+    margin_percent: number;
+  }>;
+  by_margin_high?: Array<{
+    dish_id: number;
+    name: string;
+    quantity: number;
+    sales: number;
+    prep_cost: number;
+    profit: number;
+    margin_percent: number;
+  }>;
 };

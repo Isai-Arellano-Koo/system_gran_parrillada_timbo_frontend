@@ -1,4 +1,4 @@
-import { apiRequest } from "./client";
+import { apiBlob, apiRequest } from "./client";
 import { loginBody } from "./loginBody";
 import type {
   LoginResponse,
@@ -7,11 +7,15 @@ import type {
   Dish,
   Ingredient,
   InventoryMovement,
+  PurchaseReceipt,
   KitchenTicket,
   Order,
   OrdersHistoryResponse,
   SoldDish,
   StockAlert,
+  DishCostsResponse,
+  DishCostDetailResponse,
+  ReportStats,
   TableChange,
   TableItem,
   User,
@@ -129,7 +133,13 @@ export const catalogApi = {
     apiRequest<Ingredient[]>("/api/catalog/ingredients", { token }),
   createIngredient: (
     token: string,
-    body: { name: string; unit: string; stock_minimum?: number }
+    body: {
+      name: string;
+      unit: string;
+      stock_minimum?: number;
+      estimated_price?: number;
+      price_unit?: string;
+    }
   ) =>
     apiRequest<Ingredient>("/api/catalog/ingredients", {
       method: "POST",
@@ -143,6 +153,8 @@ export const catalogApi = {
       name: string;
       unit: string;
       stock_minimum: number;
+      estimated_price: number;
+      price_unit: string;
       is_active: boolean;
     }>
   ) =>
@@ -205,7 +217,12 @@ export const catalogApi = {
 export const inventoryApi = {
   createEntry: (
     token: string,
-    body: { ingredient_id: number; quantity: number; reason?: string }
+    body: {
+      ingredient_id: number;
+      quantity: number;
+      unit_price?: number;
+      reason?: string;
+    }
   ) =>
     apiRequest("/api/inventory/entries", {
       method: "POST",
@@ -330,7 +347,7 @@ export const ordersApi = {
       body: { table_id, modality: "mesa" },
     }),
   joinTables: (token: string, from_table_id: number, to_table_id: number) =>
-    apiRequest<Order>("/api/orders/join-tables", {
+    apiRequest<TableItem[]>("/api/orders/join-tables", {
       method: "POST",
       token,
       body: { from_table_id, to_table_id },
@@ -467,4 +484,45 @@ export const kitchenApi = {
       token,
       body: { status },
     }),
+};
+
+export const reportsApi = {
+  costs: (token: string) =>
+    apiRequest<DishCostsResponse>("/api/reports/costs", { token }),
+  costDetail: (token: string, dishId: number) =>
+    apiRequest<DishCostDetailResponse>(`/api/reports/costs/${dishId}`, {
+      token,
+    }),
+  stats: (token: string) =>
+    apiRequest<ReportStats>("/api/reports/stats", { token }),
+};
+
+export const purchasesApi = {
+  list: (token: string) =>
+    apiRequest<PurchaseReceipt[]>("/api/purchases", { token }),
+  get: (token: string, id: number) =>
+    apiRequest<PurchaseReceipt>(`/api/purchases/${id}`, { token }),
+  create: (
+    token: string,
+    body: {
+      type: "factura" | "boleta";
+      supplier_name: string;
+      ruc?: string;
+      document_number?: string;
+      issued_at: string;
+      image?: string | null;
+      items: Array<{
+        ingredient_id: number;
+        quantity: number;
+        unit_price: number;
+      }>;
+    }
+  ) =>
+    apiRequest<PurchaseReceipt>("/api/purchases", {
+      method: "POST",
+      token,
+      body,
+    }),
+  image: (token: string, id: number) =>
+    apiBlob(`/api/purchases/${id}/image`, token),
 };

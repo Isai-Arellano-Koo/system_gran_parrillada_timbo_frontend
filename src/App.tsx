@@ -20,6 +20,8 @@ import { KitchenPage } from "./pages/KitchenPage";
 import { UsersPage } from "./pages/UsersPage";
 import { UsersHistoryPage } from "./pages/UsersHistoryPage";
 import { UserFormPage } from "./pages/UserFormPage";
+import { ReportsPage } from "./pages/ReportsPage";
+import { PurchasesPage } from "./pages/PurchasesPage";
 
 export default function App() {
   return (
@@ -39,6 +41,7 @@ export default function App() {
               >
                 <Route path="/ingredients" element={<IngredientsPage />} />
                 <Route path="/inventory" element={<InventoryPage />} />
+                <Route path="/compras" element={<PurchasesPage />} />
                 <Route path="/categories" element={<CategoriesPage />} />
                 <Route path="/dishes/recetas" element={<DishRecipePage />} />
                 <Route path="/dishes/:id/receta" element={<DishRecipePage />} />
@@ -48,6 +51,7 @@ export default function App() {
                 <Route path="/users/:id" element={<UserFormPage />} />
                 <Route path="/tables" element={<TablesPage />} />
                 <Route path="/historial-pedidos" element={<OrdersHistoryPage />} />
+                <Route path="/reportes" element={<ReportsPage />} />
               </Route>
               <Route
                 element={<ProtectedRoute roles={["admin", "mesero"]} />}

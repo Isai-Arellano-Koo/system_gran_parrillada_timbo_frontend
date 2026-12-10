@@ -10,7 +10,21 @@ import { usePagedRows } from "../helpers/pagination";
 import { TablePager } from "../components/TablePager";
 
 const UNITS = ["kg", "g", "lt", "ml", "unidad"] as const;
+const PRICE_UNITS = ["kg", "lt", "unidad"] as const;
 type Unit = (typeof UNITS)[number];
+type PriceUnit = (typeof PRICE_UNITS)[number];
+
+function defaultPriceUnit(unit: Unit): PriceUnit {
+  if (unit === "lt" || unit === "ml") return "lt";
+  if (unit === "unidad") return "unidad";
+  return "kg";
+}
+
+function priceUnitLabel(unit: string) {
+  if (unit === "lt") return "L";
+  if (unit === "unidad") return "u.";
+  return "kg";
+}
 
 export function IngredientsPage() {
   const { token } = useAuth();
@@ -18,6 +32,8 @@ export function IngredientsPage() {
   const [editingId, setEditingId] = useState<number | null>(null);
   const [name, setName] = useState("");
   const [unit, setUnit] = useState<Unit>("kg");
+  const [estimatedPrice, setEstimatedPrice] = useState("0");
+  const [priceUnit, setPriceUnit] = useState<PriceUnit>("kg");
   const [stockMinimum, setStockMinimum] = useState("0");
   const [active, setActive] = useState(true);
   const [error, setError] = useState("");
@@ -45,6 +61,8 @@ export function IngredientsPage() {
     setEditingId(null);
     setName("");
     setUnit("kg");
+    setEstimatedPrice("0");
+    setPriceUnit("kg");
     setStockMinimum("0");
     setActive(true);
     setShowForm(open);
@@ -63,6 +81,8 @@ export function IngredientsPage() {
     setEditingId(item.id);
     setName(item.name);
     setUnit(item.unit);
+    setEstimatedPrice(String(Number(item.estimated_price || 0)));
+    setPriceUnit(item.price_unit || defaultPriceUnit(item.unit));
     setStockMinimum(String(Number(item.stock_minimum)));
     setActive(item.is_active);
   };
@@ -79,6 +99,8 @@ export function IngredientsPage() {
         await catalogApi.updateIngredient(token, editingId, {
           name: name.trim(),
           unit,
+          estimated_price: Number(estimatedPrice) || 0,
+          price_unit: priceUnit,
           stock_minimum: Number(stockMinimum) || 0,
           is_active: active,
         });
@@ -87,6 +109,8 @@ export function IngredientsPage() {
         const created = await catalogApi.createIngredient(token, {
           name: name.trim(),
           unit,
+          estimated_price: Number(estimatedPrice) || 0,
+          price_unit: priceUnit,
           stock_minimum: Number(stockMinimum) || 0,
         });
         if (!active) {
@@ -110,6 +134,8 @@ export function IngredientsPage() {
           query,
           item.name,
           item.unit,
+          item.price_unit,
+          item.estimated_price,
           item.is_active ? "activo" : "inactivo",
           Number(item.stock_current),
           Number(item.stock_minimum),
@@ -140,11 +166,15 @@ export function IngredientsPage() {
       <div className="page-head">
         <div>
           <h1>Ingredientes</h1>
-          <p>Alta de insumos y mínimo de alerta. El stock entra por Inventario.</p>
         </div>
-        <Link className="btn btn-ghost" to="/inventory">
-          Ir a inventario
-        </Link>
+        <div className="actions">
+          <Link className="btn btn-ghost" to="/compras">
+            Registrar compra
+          </Link>
+          <Link className="btn btn-ghost" to="/inventory">
+            Ir a inventario
+          </Link>
+        </div>
       </div>
 
       {error && !showForm ? <div className="alert alert-error">{error}</div> : null}
@@ -176,6 +206,7 @@ export function IngredientsPage() {
                 <tr>
                   <th>Nombre</th>
                   <th>Unidad</th>
+                  <th>Precio est.</th>
                   <th>Stock</th>
                   <th>Mín.</th>
                   <th></th>
@@ -195,6 +226,10 @@ export function IngredientsPage() {
                         ) : null}
                       </td>
                       <td>{item.unit}</td>
+                      <td>
+                        S/ {Number(item.estimated_price || 0).toFixed(2)} /{" "}
+                        {priceUnitLabel(item.price_unit || defaultPriceUnit(item.unit))}
+                      </td>
                       <td>
                         <span className={low ? "badge badge-warn" : undefined}>
                           {Number(item.stock_current)}
@@ -269,11 +304,38 @@ export function IngredientsPage() {
                 Unidad
                 <select
                   value={unit}
-                  onChange={(e) => setUnit(e.target.value as Unit)}
+                  onChange={(e) => {
+                    const next = e.target.value as Unit;
+                    setUnit(next);
+                    if (!editingId) setPriceUnit(defaultPriceUnit(next));
+                  }}
                 >
                   {UNITS.map((option) => (
                     <option key={option} value={option}>
                       {option}
+                    </option>
+                  ))}
+                </select>
+              </label>
+              <label>
+                Precio estimado
+                <input
+                  type="number"
+                  min="0"
+                  step="0.0001"
+                  value={estimatedPrice}
+                  onChange={(e) => setEstimatedPrice(e.target.value)}
+                />
+              </label>
+              <label>
+                Unidad comparable
+                <select
+                  value={priceUnit}
+                  onChange={(e) => setPriceUnit(e.target.value as PriceUnit)}
+                >
+                  {PRICE_UNITS.map((option) => (
+                    <option key={option} value={option}>
+                      {option === "lt" ? "Litro" : option === "unidad" ? "Unidad" : "Kilogramo"}
                     </option>
                   ))}
                 </select>
